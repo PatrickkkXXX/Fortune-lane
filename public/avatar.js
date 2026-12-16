@@ -44,13 +44,41 @@ const HATS = [
   `<path d="M50 28V9" stroke="${INK}" stroke-width="3"/><circle cx="50" cy="8" r="6.5" fill="#4cd97b" ${S3}/>`,
 ];
 
+const IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+let uid = 0;
 export function avatarSVG(color, av, label) {
   const a = av || { s: 0, f: 0, h: 0 };
-  const body = (SHAPES[a.s] || SHAPES[0])(color);
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"${label ? ` role="img" aria-label="${label}"` : ' aria-hidden="true"'}>
-    <g stroke="#0d0820" stroke-width="4">${body}</g>
+  const shape = SHAPES[a.s] || SHAPES[0];
+  const aria = label ? ` role="img" aria-label="${label}"` : ' aria-hidden="true"';
+  if (typeof a.img === 'string' && IMG_OK.test(a.img)) {
+    // Photo avatar: the picture fills the body shape, with a coloured rim and the chosen hat on top.
+    const id = 'avc' + (++uid);
+    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"${aria}>
+      <defs><clipPath id="${id}">${shape('#fff')}</clipPath></defs>
+      <g stroke="#0d0820" stroke-width="9">${shape(color)}</g>
+      <g stroke="${color}" stroke-width="5">${shape(color)}</g>
+      <image href="${a.img}" x="10" y="20" width="80" height="80" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>
+      ${HATS[a.h] || ''}</svg>`;
+  }
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"${aria}>
+    <g stroke="#0d0820" stroke-width="4">${shape(color)}</g>
     <ellipse cx="37" cy="44" rx="8" ry="5" fill="#fff" opacity=".3" transform="rotate(-25 37 44)"/>
     ${FACES[a.f] || FACES[0]}${HATS[a.h] || ''}</svg>`;
+}
+
+// Turn an uploaded picture into a small centred square JPEG data URL.
+export async function photoToDataURL(file, size = 96) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Please choose an image file');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That image could not be opened')); i.src = url; });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 3, side, side, 0, 0, size, size);
+    for (const q of [0.8, 0.65, 0.5]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 22000) return d; }
+    return c.toDataURL('image/jpeg', 0.4);
+  } finally { URL.revokeObjectURL(url); }
 }
 
 export const randomAv = () => ({ s: Math.floor(Math.random() * 4), f: Math.floor(Math.random() * 7), h: Math.floor(Math.random() * 8) });

@@ -32,6 +32,14 @@ Or skip the command line: push this folder to GitHub, then in Netlify choose **A
 3. They open the link, make an avatar, type a name and press **Join game**. Up to 10 players per room.
 4. As host, set the room rules on the right, then press **Start game**.
 
+No one else around? As host, press **+ Add bot** in the lobby. Bots roll, buy, build, bid in auctions and answer trade offers on their own.
+
+**Your avatar:** pick a body, face, hat and colour, or press **Add face photo (optional)** to put your own picture inside your character. The photo is shrunk to a small square and only shown to people in your room.
+
+**Upgrading:** once you own every city in a country, a gold **▲ Upgrade** button appears on those cities on the board. Click any city you own to open its card: the Upgrade button there stays locked until you have the full set, and the card tells you which cities you still need. Upgrades go 1–4 houses, then a hotel.
+
+Use the **Sound on/off** button next to the room code to mute the game.
+
 Anyone who opens the link after the game starts can watch. If someone reloads or closes the tab, they reopen the same link in the same browser and are back in their seat.
 
 ## Rules in this version

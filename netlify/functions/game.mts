@@ -1,6 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
-import { apply, tick, newState, publicState, isGameError, GameError, COLORS } from "../../public/engine.js";
+import { apply, tick, botTick, botDue, newState, publicState, isGameError, GameError, COLORS } from "../../public/engine.js";
 
 // Rooms live in Netlify Blobs (available on every Netlify plan).
 // Each room is one JSON blob; every write is a compare-and-swap on its ETag,
@@ -109,20 +109,19 @@ export default async (req: Request) => {
       if (req.method === "GET") {
         const key = url.searchParams.get("key");
         const have = Number(url.searchParams.get("rev") || -1);
-        const meta = await rooms().getMetadata(code);
-        if (!meta) return json({ error: "Room not found" }, 404);
-        const sameRev = Number(meta.metadata?.rev) === have;
-        if (sameRev) {
-          // Nothing new. While an auction is running, still check whether its clock ran out.
-          const cur = await load(code);
-          const A = cur?.room.state.auction;
-          if (!(cur && cur.room.state.phase === "playing" && A && Date.now() >= A.end)) return json({ rev: have, now: Date.now(), same: true });
-        }
         const cur = await load(code);
         if (!cur) return json({ error: "Room not found" }, 404);
         let { rev, state: S } = cur.room;
-        if (S.phase === "playing" && S.auction && Date.now() >= S.auction.end) {
-          const r = await mutate(code, (X) => tick(X, Date.now()));
+        const now = Date.now();
+        // The auction clock and the bots advance whenever anyone in the room polls.
+        const due = S.phase === "playing" && ((S.auction && now >= S.auction.end) || botDue(S, now));
+        if (due) {
+          const r = await mutate(code, (X) => {
+            const t = Date.now();
+            const a = tick(X, t);
+            const b = botTick(X, t, Math.random);
+            return a || b;
+          });
           if (r) ({ rev, S } = r);
         }
         if (rev === have) return json({ rev, now: Date.now(), same: true });

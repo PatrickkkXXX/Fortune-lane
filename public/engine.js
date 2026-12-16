@@ -66,6 +66,7 @@ export const DEF = {
   noPrisonRent: true, mortgage: true, evenBuild: true, randomOrder: true, pub: false,
 };
 export const CASH_OPTS = [1000, 1500, 2000, 2500, 3000];
+export const BOT_NAMES = ['Botty', 'Robo Rita', 'Chip', 'Pixel', 'Gizmo', 'Bolt', 'Nova', 'Sprocket', 'Ziggy'];
 export const AUCTION_MS = 10000, BID_MS = 6000, BAIL = 50, START_PAY = 200;
 
 export class GameError extends Error {}
@@ -84,7 +85,14 @@ function log(S, m, p) {
 }
 
 export const AV_N = { s: 4, f: 7, h: 8 }; // shapes, faces, hats
-export const cleanAv = (a) => ({ s: int(a?.s, 0, AV_N.s - 1), f: int(a?.f, 0, AV_N.f - 1), h: int(a?.h, 0, AV_N.h - 1) });
+// An optional uploaded photo: a small base64 JPEG/PNG/WebP made in the browser (about 96px square).
+export const IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const IMG_MAX = 24000;
+export const cleanAv = (a) => {
+  const av = { s: int(a?.s, 0, AV_N.s - 1), f: int(a?.f, 0, AV_N.f - 1), h: int(a?.h, 0, AV_N.h - 1) };
+  if (typeof a?.img === 'string' && a.img.length <= IMG_MAX && IMG_RE.test(a.img)) av.img = a.img;
+  return av;
+};
 
 export function newPlayer(id, name, color, av) {
   return { id, name: cleanName(name), color, av: cleanAv(av), pos: 0, cash: 0, jail: 0, jt: 0, cards: 0, out: false };
@@ -270,6 +278,7 @@ function nextTurn(S) {
   let i = S.turn.i;
   for (let k = 0; k < n; k++) { i = (i + 1) % n; if (!S.players[i].out) break; }
   S.turn = { i, stage: 'roll', dbl: 0, again: false, dice: S.turn.dice, tile: null, roll: S.turn.roll, card: null, n: (S.turn.n || 0) + 1 };
+  S.botAt = (S.now || 0) + 1600;
 }
 
 function checkWinner(S) {
@@ -386,6 +395,18 @@ export function apply(S, pid, type, a, ctx) {
         for (const k of ['doubleSet', 'vacation', 'auction', 'noPrisonRent', 'mortgage', 'evenBuild', 'randomOrder', 'pub']) if (k in a) s[k] = !!a[k];
         return;
       }
+      case 'addBot': {
+        if (!host) fail('Only the host can add bots');
+        if (S.players.length >= S.settings.max) fail('The room is full');
+        const used = new Set(S.players.map((p) => p.name));
+        const name = BOT_NAMES.find((n) => !used.has(n)) || 'Bot ' + (S.players.length + 1);
+        const color = COLORS.find((c) => !S.players.some((p) => p.color === c));
+        const b = newPlayer('bot-' + Math.floor(ctx.rnd() * 1e9).toString(36), name, color, { s: Math.floor(ctx.rnd() * AV_N.s), f: Math.floor(ctx.rnd() * AV_N.f), h: Math.floor(ctx.rnd() * AV_N.h) });
+        b.bot = true;
+        S.players.push(b);
+        log(S, `${b.name} (bot) joined`, b.id);
+        return;
+      }
       case 'kick': {
         if (!host) fail('Only the host can remove players');
         const v = pl(S, a.pid);
@@ -403,6 +424,7 @@ export function apply(S, pid, type, a, ctx) {
         }
         Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], auction: null, winner: null });
         S.turn = { i: 0, stage: 'roll', dbl: 0, again: false, dice: [3, 4], tile: null, roll: 0, card: null, n: 1 };
+        S.botAt = ctx.now + 2500;
         log(S, `Game started. ${S.players[0].name} goes first`);
         return;
       }
@@ -569,6 +591,90 @@ export function apply(S, pid, type, a, ctx) {
   }
   fail('Unknown action');
 }
+
+// ---------------- Bots ----------------
+// Called by the server on each poll. Plays at most one bot action per call, paced by S.botAt
+// so people can watch the dice and the walk. Returns true when it changed the state.
+const RESERVE = 150;
+function botValue(S, bot, i) {
+  const t = T[i];
+  if (t.t !== 'p') return t.p * 1.1;
+  const mine = GT[t.g].filter((j) => S.props[j]?.o === bot.id).length;
+  return t.p * (mine === GT[t.g].length - 1 ? 1.8 : mine ? 1.35 : 1.05);
+}
+function botRaise(S, bot, ctx) {
+  // Sell buildings first, then mortgage the cheapest things.
+  const mine = Object.keys(S.props).map(Number).filter((i) => S.props[i].o === bot.id);
+  const sell = mine.filter((i) => !sellCheck(S, bot.id, i)).sort((a, b) => S.props[b].h - S.props[a].h)[0];
+  if (sell != null) { apply(S, bot.id, 'sell', { tile: sell }, ctx); return true; }
+  const mort = mine.filter((i) => !mortCheck(S, bot.id, i)).sort((a, b) => T[a].p - T[b].p)[0];
+  if (mort != null) { apply(S, bot.id, 'mort', { tile: mort }, ctx); return true; }
+  return false;
+}
+function botWants(S, bot) {
+  // Upgrades it can afford while keeping a cushion, cheapest-first and evenly.
+  const opts = T.map((_, i) => i).filter((i) => T[i].t === 'p' && !buildCheck(S, bot.id, i) && bot.cash - GRP[T[i].g].h >= RESERVE + 100);
+  opts.sort((a, b) => (S.props[a].h - S.props[b].h) || (GRP[T[a].g].h - GRP[T[b].g].h));
+  return opts[0];
+}
+export function botTick(S, now, rnd) {
+  if (S.phase !== 'playing') return false;
+  const ctx = { now, rnd };
+  S.now = now;
+  const act = (bot, type, a, wait) => {
+    try { apply(S, bot.id, type, a, ctx); } catch (e) { if (!isGameError(e)) throw e; return false; }
+    S.botAt = now + wait;
+    return true;
+  };
+  // Answer trade offers sent to bots.
+  for (const tr of S.trades) {
+    const bot = pl(S, tr.to);
+    if (!bot?.bot || bot.out) continue;
+    const val = (side, owner) => side.cash + side.props.reduce((s, i) => s + botValue(S, owner, i), 0);
+    const breaksSet = tr.get.props.some((i) => T[i].t === 'p' && ownsGroup(S, bot.id, T[i].g));
+    const good = !breaksSet && val(tr.give, bot) >= val(tr.get, bot) * 1.25 && bot.cash >= tr.get.cash;
+    try { apply(S, bot.id, good ? 'tAccept' : 'tDecline', { id: tr.id }, ctx); } catch (e) { if (!isGameError(e)) throw e; S.trades = S.trades.filter((x) => x !== tr); }
+    return true;
+  }
+  if (now < (S.botAt || 0)) return false;
+  // Auctions: bots bid up to what the property is worth to them.
+  if (S.auction) {
+    const A = S.auction;
+    const bidders = alive(S).filter((b) => b.bot && b.id !== A.by);
+    for (const bot of bidders.sort(() => rnd() - 0.5)) {
+      const cap = Math.min(Math.floor(botValue(S, bot, A.tile)), bot.cash - RESERVE);
+      const next = A.bid + (A.bid < 50 ? 10 : A.bid < 200 ? 20 : 50);
+      if (next <= cap && rnd() < 0.85) return act(bot, 'bid', { amt: next }, 700 + rnd() * 900);
+    }
+    return false;
+  }
+  const bot = S.players[S.turn.i];
+  if (!bot?.bot || bot.out) return false;
+  const st = S.turn.stage;
+  if (bot.cash < 0) {
+    if (botRaise(S, bot, ctx)) { S.botAt = now + 700; return true; }
+    return act(bot, 'bankrupt', {}, 1200);
+  }
+  if (st === 'roll') {
+    const up = botWants(S, bot);
+    if (up != null) return act(bot, 'build', { tile: up }, 900);
+    if (bot.jail && bot.cards) return act(bot, 'pass', {}, 900);
+    if (bot.jail && bot.cash > 400 && bot.jt < 2) return act(bot, 'bail', {}, 900);
+    return act(bot, 'roll', {}, 3200);
+  }
+  if (st === 'buy') {
+    const i = S.turn.tile, t = T[i];
+    const want = bot.cash - t.p >= RESERVE || (botValue(S, bot, i) > t.p * 1.5 && bot.cash >= t.p);
+    return act(bot, want ? 'buy' : 'skip', {}, want ? 1300 : 900);
+  }
+  if (st === 'done') {
+    const um = Object.keys(S.props).map(Number).find((i) => S.props[i].o === bot.id && S.props[i].m && bot.cash - unmortCost(i) > 600);
+    if (um != null) return act(bot, 'unmort', { tile: um }, 900);
+    return act(bot, 'end', {}, 1000);
+  }
+  return false;
+}
+export const botDue = (S, now) => S.phase === 'playing' && (S.trades.some((t) => pl(S, t.to)?.bot) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
 
 // Strip private fields before sending state to a browser.
 export function publicState(S) {

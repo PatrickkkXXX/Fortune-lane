@@ -87,7 +87,8 @@ input:focus{border-color:var(--sup);outline:none}
 .t.owned{box-shadow:inset 0 0 0 .35cqi var(--own)}
 .t.owned .pr{background:var(--own);color:#160f2c}
 .t.mort .bd{opacity:.4}.t.mort .pr::after{content:" M"}
-.hs{display:flex;gap:.25cqi}.hs i{width:1cqi;height:1cqi;border-radius:.25cqi;background:#fff;box-shadow:0 0 0 .15cqi #0005}.hs i.ho{width:2.2cqi;background:#ff3355}
+.hs{display:flex;gap:.2cqi}.hs i{width:1.35cqi;height:1.35cqi;min-width:6px;min-height:6px;background:#5df29a;clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}.hs i.ho{width:2.4cqi;height:1.6cqi;background:#ff3355;clip-path:polygon(0 30%,50% 0,100% 30%,100% 100%,0 100%)}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
 .t svg{width:3.4cqi;height:3.4cqi;flex:none}
 .t.corner{flex-direction:column;align-items:center;justify-content:center;gap:.6cqi;font-size:max(8px,1.5cqi);background:#33296a}
 .t.corner svg{width:5cqi;height:5cqi}
@@ -105,7 +106,50 @@ input:focus{border-color:var(--sup);outline:none}
 .cardpop{background:#fff;color:#1c1438;border-radius:14px;padding:1.2cqi 2cqi;max-width:44cqi;font-weight:800;font-size:max(13px,1.8cqi)}
 .cardpop small{display:block;color:#7c6cff;font:600 max(11px,1.5cqi) Fredoka,Nunito,system-ui,sans-serif}
 .toks{position:absolute;inset:0;pointer-events:none}
-.tok{position:absolute;width:5.2cqi;height:5.2cqi;min-width:20px;min-height:20px;transform:translate(-50%,-55%);filter:drop-shadow(0 .5cqi .6cqi #000a);transition:left .16s ease-out,top .16s ease-out}
+.tok{position:absolute;width:5.2cqi;height:5.2cqi;min-width:20px;min-height:20px;transform:translate(-50%,-62%);filter:drop-shadow(0 .5cqi .6cqi #000a);transition:left var(--td,.22s) cubic-bezier(.33,.8,.4,1),top var(--td,.22s) cubic-bezier(.33,.8,.4,1);z-index:1}
+.tok::after{content:"";position:absolute;left:18%;right:18%;bottom:-8%;height:14%;border-radius:50%;background:#0008;filter:blur(1px);z-index:-1;transition:transform .2s}
+.tok.hop svg{animation:hop var(--hd,.22s) cubic-bezier(.3,.7,.4,1)}
+.tok.hop::after{animation:shadow var(--hd,.22s) ease-out}
+.tok.turnme svg{animation:bob 1.4s ease-in-out infinite}
+.tok.fly{--td:.7s}.tok.fly svg{animation:spin .7s ease-in-out}
+@keyframes hop{0%{transform:translateY(0) scale(1.06,.94)}45%{transform:translateY(-42%) scale(.94,1.06)}85%{transform:translateY(0) scale(1.1,.9)}100%{transform:none}}
+@keyframes shadow{45%{transform:scale(.55);opacity:.5}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12%)}}
+@keyframes spin{0%{transform:scale(1) rotate(0)}50%{transform:scale(.4) rotate(200deg)}100%{transform:scale(1) rotate(360deg)}}
+.fx{position:absolute;transform:translate(-50%,-100%);font:700 max(14px,2.3cqi) Fredoka,Nunito,system-ui,sans-serif;pointer-events:none;white-space:nowrap;animation:floatup 1.8s cubic-bezier(.2,.7,.3,1) forwards;text-shadow:0 2px 0 #0d0820,0 0 10px #000;z-index:6}
+.fx.plus{color:#5df29a}.fx.minus{color:#ff6b70}.fx.info{color:var(--gold)}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,-40%) scale(.5)}12%{opacity:1;transform:translate(-50%,-120%) scale(1.2)}22%{transform:translate(-50%,-125%) scale(1)}100%{opacity:0;transform:translate(-50%,-330%)}}
+.burst{position:absolute;width:1.2cqi;height:1.2cqi;border-radius:2px;pointer-events:none;z-index:5;animation:burst .9s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r));opacity:0}}
+.ups{position:absolute;inset:0;pointer-events:none;z-index:4}
+.upb{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;min-height:0;height:auto;padding:.35cqi .8cqi .35cqi .5cqi;border-radius:99px;background:var(--gold);color:#241a00;font:700 max(10px,1.35cqi) Fredoka,Nunito,system-ui,sans-serif;display:flex;align-items:center;gap:.25cqi;box-shadow:0 .3cqi 0 #b8860b,0 .6cqi 1.2cqi #000a;animation:pulse 1.5s ease-in-out infinite;border:.2cqi solid #fff6}
+.upb svg{width:1.7cqi;height:1.7cqi;min-width:10px;min-height:10px}
+.upb.off{background:#4a4280;color:#d8d2ff;box-shadow:0 .5cqi 1cqi #0008;animation:none;opacity:.85}
+.upb:disabled{cursor:not-allowed}
+@keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-58%) scale(1.1)}}
+.banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;pointer-events:none;display:flex;align-items:center;gap:1.4cqi;padding:1.4cqi 3cqi 1.4cqi 1.6cqi;border-radius:99px;background:linear-gradient(135deg,var(--acc),#ff8a5c);color:#fff;font:700 max(20px,3.6cqi) Fredoka,Nunito,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1cqi 4cqi #000c;animation:bannerIn 1.9s cubic-bezier(.2,.8,.3,1) forwards}
+.banner.alt{background:linear-gradient(135deg,var(--sup),#a58bff)}.banner.bad{background:linear-gradient(135deg,#3a2f63,#1e1738);border:.3cqi solid var(--acc)}.banner.good{background:linear-gradient(135deg,#f5b700,#ffd166);color:#241a00}
+.banner .av{width:max(34px,6cqi);height:max(34px,6cqi)}
+@keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(1deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.9)}}
+.dice.tumble{filter:drop-shadow(0 1.2cqi .6cqi #0008)}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(-18deg) translateY(-14%)}50%{transform:rotate(0) translateY(0)}75%{transform:rotate(18deg) translateY(-8%)}100%{transform:rotate(0)}}
+.dice.land .die{animation:land .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes land{0%{transform:scale(1.35)}100%{transform:none}}
+.ev{background:var(--panel2);padding:.8cqi 1.8cqi;border-radius:12px;font-size:max(13px,1.7cqi);max-width:46cqi;animation:evIn .45s cubic-bezier(.2,.8,.3,1)}
+@keyframes evIn{0%{opacity:0;transform:translateY(30%) scale(.9)}100%{opacity:1;transform:none}}
+.cardpop{animation:cardIn .6s cubic-bezier(.2,.8,.3,1)}
+@keyframes cardIn{0%{opacity:0;transform:perspective(600px) rotateY(90deg) scale(.7)}60%{transform:perspective(600px) rotateY(-8deg) scale(1.03)}100%{opacity:1;transform:none}}
+.center .acts{animation:evIn .35s ease-out}
+.t.owned{background:color-mix(in srgb,var(--own) 22%,var(--tile))}
+.t.flash{animation:tflash 1.3s ease-out;z-index:2}
+@keyframes tflash{0%{transform:scale(1)}20%{transform:scale(1.14);box-shadow:inset 0 0 0 .35cqi var(--own),0 0 3cqi 1cqi var(--own)}100%{transform:scale(1)}}
+.t.land{animation:tland .5s ease-out}
+@keyframes tland{0%{filter:brightness(1)}30%{filter:brightness(1.7)}100%{filter:brightness(1)}}
+.p .cash.up{animation:cup 1.3s ease-out}.p .cash.down{animation:cdown 1.3s ease-out}
+@keyframes cup{0%,50%{color:#5df29a;transform:scale(1.2)}100%{transform:none}}
+@keyframes cdown{0%,50%{color:#ff6b70;transform:scale(1.2)}100%{transform:none}}
+.p{transition:border-color .3s,transform .3s}.p.turn{transform:translateX(-4px);box-shadow:0 0 0 1px var(--gold),0 6px 20px #0006}
+.snd{min-height:34px;padding:0 10px;font-size:13px}
 .tok.me{filter:drop-shadow(0 0 .5cqi #fff) drop-shadow(0 .5cqi .6cqi #000a);z-index:2}
 .swatches{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .aved{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
@@ -117,6 +161,8 @@ input:focus{border-color:var(--sup);outline:none}
 .avrow b{text-align:center;white-space:nowrap;font-size:15px}
 .av{width:36px;height:36px;flex:none}
 .editor{display:grid;gap:12px}
+.filebtn{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:var(--sup);color:#fff;font-weight:800;border-radius:10px;min-height:34px;padding:0 12px;font-size:14px}.filebtn:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.photorow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}.photorow small{flex-basis:100%;text-align:center;color:var(--mute);font-size:13px}
 .sw{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:var(--c);border:3px solid transparent}
 .sw.sel{border-color:#fff}.sw:disabled{opacity:.15}
 .joinbox{display:grid;gap:10px;width:min(100%,340px)}
@@ -136,6 +182,16 @@ h3{font-size:19px;margin-bottom:10px}
 .feed .ch b{margin-right:6px}
 .chatf{display:flex;gap:8px;margin-top:10px}
 .props{display:grid;gap:6px}
+.upgr{display:grid;gap:10px;background:var(--panel2);border-radius:14px;padding:14px;border:2px solid var(--gold)}.upgr.locked{border-color:var(--line)}
+.ulv{display:flex;gap:6px}.ulv span{flex:1;height:12px;border-radius:99px;background:#0007}.ulv span.on{background:#5df29a}.ulv span.hotel.on{background:#ff3355}.ulv span.hotel{flex:1.4}
+.upbig{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;font-size:18px;background:var(--gold);color:#241a00;border-radius:14px;box-shadow:0 4px 0 #b8860b}
+.upbig svg{width:22px;height:22px}.upbig.off{background:#3a3070;color:#cfc8ff;box-shadow:none}
+.dtot{font:700 max(15px,2.2cqi) Fredoka,Nunito,system-ui,sans-serif;color:var(--gold);animation:land .4s cubic-bezier(.3,1.6,.5,1)}.dtot small{display:block;font-size:.7em;color:#ff9ad5}
+.die{transition:transform 70ms linear}
+.grp{display:grid;gap:6px;background:var(--panel2);border-radius:12px;padding:10px;border-left:6px solid var(--g)}
+.grp h4{margin:0;display:flex;justify-content:space-between;gap:8px;font:600 16px Fredoka,Nunito,system-ui,sans-serif}.grp h4 small{font:700 13px Nunito,system-ui,sans-serif;color:var(--mute)}.grp h4 small.full{color:var(--gold)}
+.city{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.city>button.nmb{background:none;min-height:36px;padding:0;text-align:left;color:var(--ink);font-weight:700}.city .cb{display:flex;gap:6px;align-items:center}.city .hp{display:flex;gap:3px}.city .hp i{width:10px;height:10px;background:#5df29a;clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%)}.city .hp i.ho{width:18px;background:#ff3355}
+.bar{height:6px;border-radius:99px;background:#0006;overflow:hidden}.bar b{display:block;height:100%;background:var(--g);border-radius:99px;transition:width .5s}
 .prow{display:flex;align-items:center;gap:8px;background:var(--panel2);border-radius:10px;padding:6px 10px;cursor:pointer;border:0;width:100%;color:var(--ink);font-weight:700;min-height:40px;text-align:left}
 .prow i{width:12px;height:26px;border-radius:4px;background:var(--g);flex:none}.prow span{flex:1}.prow small{color:var(--mute)}
 .trade{background:var(--panel2);border-radius:12px;padding:10px;display:grid;gap:8px;font-size:14px}
@@ -163,7 +219,7 @@ dialog::backdrop{background:#0009}
 <section id="room" hidden>
   <div class="side" id="leftCol">
     <div class="card">
-      <div class="brand"><a href="/" id="homeLink">Fortune <span>Lane</span></a><span class="mute" id="roomCode"></span></div>
+      <div class="brand"><a href="/" id="homeLink">Fortune <span>Lane</span></a><span class="row" style="gap:8px"><span class="mute" id="roomCode"></span><button class="alt snd" id="sndBtn" aria-pressed="true">Sound on</button></span></div>
       <div class="invite" style="margin-top:12px">
         <div class="mute" style="font-size:14px;margin-bottom:6px">Invite link: anyone with it can join</div>
         <div class="row" style="flex-wrap:nowrap"><input id="invLink" readonly aria-label="Invite link"><button id="invCopy" class="sm">Copy</button></div>
@@ -188,6 +244,7 @@ dialog::backdrop{background:#0009}
         </div>
       </div>
       <div class="toks" id="toks"></div>
+      <div class="ups" id="ups"></div>
     </div></div>
     <div id="mobAct"></div>
   </div>
@@ -196,7 +253,7 @@ dialog::backdrop{background:#0009}
     <div class="card"><h3 id="plTitle">Players</h3><div class="pl" id="players"></div></div>
     <div class="card" id="setCard" hidden><h3>Room settings</h3><div class="set" id="settings"></div></div>
     <div class="card" id="trCard" hidden><h3>Trades</h3><div class="pl" id="trades"></div></div>
-    <div class="card" id="myCard" hidden><h3>My properties</h3><div class="props" id="mine"></div>
+    <div class="card" id="myCard" hidden><h3>My cities &amp; upgrades</h3><div class="props" id="mine"></div>
       <div class="row" style="margin-top:12px"><button id="bankBtn" class="alt sm">Declare bankruptcy</button></div></div>
   </div>
 </section>
@@ -208,7 +265,7 @@ dialog::backdrop{background:#0009}
 <div id="status" class="status" hidden></div>
 
 <script type="module">
-import { avatarSVG, AV_NAMES, randomAv } from './avatar.js';
+import { avatarSVG, AV_NAMES, randomAv, photoToDataURL } from './avatar.js';
 import { T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
 {
 const $ = (s) => document.querySelector(s);
@@ -349,24 +406,59 @@ function dieHTML(n) {
   return `<svg class="die" viewBox="0 0 100 100" role="img" aria-label="Die showing ${n}"><rect x="2" y="2" width="96" height="96" rx="22" fill="#fff"/>${P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#1c1438"/>`).join('')}</svg>`;
 }
 
-// ---------- tokens ----------
+// ---------- sound ----------
+let AC = null, muted = store.get('fl_mute') === '1';
+function snd(kind) {
+  if (muted) return;
+  try {
+    AC ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t0 = AC.currentTime;
+    const tone = (f, at, dur, type = 'sine', vol = .07, slide) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t0 + at);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + at + dur);
+      g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(vol, t0 + at + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + dur);
+      o.connect(g); g.connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + dur + .02);
+    };
+    if (kind === 'dice') for (let k = 0; k < 7; k++) tone(180 + Math.random() * 260, k * .07, .05, 'square', .035);
+    if (kind === 'step') tone(620 + Math.random() * 80, 0, .07, 'triangle', .05);
+    if (kind === 'coin') { tone(988, 0, .1, 'square', .04); tone(1319, .08, .22, 'square', .04); }
+    if (kind === 'pay') tone(330, 0, .25, 'triangle', .07, 180);
+    if (kind === 'turn') { tone(523, 0, .12, 'triangle', .07); tone(659, .1, .12, 'triangle', .07); tone(784, .2, .25, 'triangle', .07); }
+    if (kind === 'buy') { tone(660, 0, .1, 'sine', .08); tone(880, .09, .1, 'sine', .08); tone(1175, .18, .3, 'sine', .08); }
+    if (kind === 'build') { tone(392, 0, .08, 'square', .04); tone(523, .07, .08, 'square', .04); tone(784, .14, .25, 'triangle', .07); }
+    if (kind === 'bad') tone(440, 0, .5, 'sawtooth', .05, 110);
+    if (kind === 'card') tone(700, 0, .25, 'sine', .06, 1400);
+  } catch {}
+}
+const sndBtn = $('#sndBtn');
+const sndLabel = () => { sndBtn.textContent = muted ? 'Sound off' : 'Sound on'; sndBtn.setAttribute('aria-pressed', String(!muted)); };
+sndBtn.onclick = () => { muted = !muted; store.set('fl_mute', muted ? '1' : '0'); sndLabel(); snd('coin'); };
+sndLabel();
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- tokens & motion ----------
 function tokenXY(i, k, n) {
   const el = tileEls[i];
   let x = el.offsetLeft + el.offsetWidth / 2, y = el.offsetTop + el.offsetHeight / 2;
-  if (n > 1) { const a = (k / n) * Math.PI * 2, rr = Math.min(el.offsetWidth, el.offsetHeight) * 0.26; x += Math.cos(a) * rr; y += Math.sin(a) * rr; }
+  if (n > 1) { const a = (k / n) * Math.PI * 2 - Math.PI / 2, rr = Math.min(el.offsetWidth, el.offsetHeight) * 0.24; x += Math.cos(a) * rr; y += Math.sin(a) * rr; }
   return [x, y];
 }
+const tokEl = (id) => $('#toks').querySelector(`[data-id="${CSS.escape(id)}"]`);
 function placeTokens() {
   if (!S || S.phase === 'lobby') { $('#toks').innerHTML = ''; return; }
   const live = S.players.filter((p) => !p.out);
   const byTile = {};
   for (const p of live) (byTile[shown[p.id] ?? p.pos] ||= []).push(p);
   const toks = $('#toks');
-  for (const el of [...toks.children]) if (!live.some((p) => p.id === el.dataset.id)) el.remove();
+  for (const el of [...toks.querySelectorAll('.tok')]) if (!live.some((p) => p.id === el.dataset.id)) el.remove();
+  const cur = S.phase === 'playing' && S.turn && S.players[S.turn.i];
   for (const p of live) {
-    let el = toks.querySelector(`[data-id="${CSS.escape(p.id)}"]`);
+    let el = tokEl(p.id);
     if (!el) { el = document.createElement('div'); el.className = 'tok'; el.dataset.id = p.id; toks.append(el); }
     el.classList.toggle('me', p.id === YOU);
+    el.classList.toggle('turnme', cur === p && anim[p.id] == null);
     const sig = p.color + JSON.stringify(p.av || {});
     if (el.dataset.sig !== sig) { el.innerHTML = avatarSVG(p.color, p.av); el.dataset.sig = sig; }
     el.title = p.name;
@@ -375,22 +467,107 @@ function placeTokens() {
     el.style.left = x + 'px'; el.style.top = y + 'px';
   }
 }
-function animateMoves() {
-  if (!S || S.phase !== 'playing') { for (const p of S?.players || []) shown[p.id] = p.pos; return; }
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hop(id, ms) {
+  const el = tokEl(id); if (!el) return;
+  el.style.setProperty('--td', ms + 'ms'); el.style.setProperty('--hd', ms + 'ms');
+  el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
+}
+// Walks each moved character square by square. Returns ms until every move has finished.
+function animateMoves(delay) {
+  if (!S || S.phase !== 'playing') { for (const p of S?.players || []) shown[p.id] = p.pos; return 0; }
+  let total = 0;
   for (const p of S.players) {
-    if (shown[p.id] === undefined || reduce || p.out) { shown[p.id] = p.pos; continue; }
-    const d = (p.pos - shown[p.id] + 40) % 40;
-    if (!d) continue;
-    clearInterval(anim[p.id]);
-    if (d > 12 || (p.jail && p.pos === 10)) { shown[p.id] = p.pos; continue; }
-    anim[p.id] = setInterval(() => {
-      shown[p.id] = (shown[p.id] + 1) % 40; placeTokens();
-      if (shown[p.id] === p.pos) clearInterval(anim[p.id]);
-    }, 170);
+    if (shown[p.id] === undefined || reduceMotion() || p.out) { shown[p.id] = p.pos; continue; }
+    const fwd = (p.pos - shown[p.id] + 40) % 40;
+    if (!fwd) continue;
+    clearTimeout(anim[p.id]);
+    const back = 40 - fwd;
+    if (p.jail && p.pos === 10) {
+      anim[p.id] = setTimeout(() => {
+        shown[p.id] = p.pos; const el = tokEl(p.id);
+        if (el) { el.classList.remove('fly'); void el.offsetWidth; el.classList.add('fly'); setTimeout(() => el.classList.remove('fly'), 800); }
+        snd('bad'); placeTokens(); anim[p.id] = null;
+      }, delay);
+      total = Math.max(total, delay + 800);
+      continue;
+    }
+    const dir = back <= 3 ? -1 : 1, steps = dir > 0 ? fwd : back;
+    const stepMs = steps > 12 ? 95 : 240;
+    const step = () => {
+      shown[p.id] = (shown[p.id] + dir + 40) % 40;
+      hop(p.id, stepMs); snd('step'); placeTokens();
+      if (shown[p.id] !== p.pos) anim[p.id] = setTimeout(step, stepMs);
+      else { anim[p.id] = setTimeout(() => { anim[p.id] = null; landFx(p.pos); placeTokens(); }, stepMs); }
+    };
+    anim[p.id] = setTimeout(step, delay);
+    total = Math.max(total, delay + steps * stepMs + 120);
+  }
+  return total;
+}
+function landFx(i) { const el = tileEls[i]; el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); }
+function fxAt(x, y, text, cls) {
+  const d = document.createElement('div'); d.className = 'fx ' + cls; d.textContent = text;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; $('#toks').append(d); setTimeout(() => d.remove(), 1900);
+}
+function burstAt(x, y, colors) {
+  if (reduceMotion()) return;
+  for (let k = 0; k < 18; k++) {
+    const b = document.createElement('i'); b.className = 'burst';
+    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
+    b.style.cssText = `left:${x}px;top:${y}px;background:${colors[k % colors.length]};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px;--r:${Math.random() * 540}deg`;
+    $('#toks').append(b); setTimeout(() => b.remove(), 1000);
   }
 }
-new ResizeObserver(() => placeTokens()).observe(board);
+function tileCenter(i) { const el = tileEls[i]; return [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2]; }
+function banner(html, cls = '') {
+  board.querySelector('.banner')?.remove();
+  const b = document.createElement('div'); b.className = 'banner ' + cls; b.innerHTML = html; board.append(b);
+  setTimeout(() => b.remove(), 2000);
+}
+
+// ---------- dice ----------
+let diceUntil = 0, diceT = null;
+const DICE_STEPS = [40, 45, 50, 55, 60, 70, 80, 95, 110, 130, 155, 185];
+const DICE_MS = DICE_STEPS.reduce((a, b) => a + b, 0);
+function rollDice() {
+  if (reduceMotion()) return;
+  diceUntil = Date.now() + DICE_MS; snd('dice');
+  clearTimeout(diceT);
+  let k = 0;
+  const spin = () => {
+    const box = $('#dice');
+    if (k >= DICE_STEPS.length || !S?.turn) {
+      if (box && S?.turn) { const [a, b] = S.turn.dice; box.classList.remove('tumble'); box.innerHTML = dieHTML(a) + dieHTML(b); box.classList.add('land'); setTimeout(() => box.classList.remove('land'), 400); }
+      renderCenter();
+      return;
+    }
+    if (box) {
+      box.classList.add('tumble');
+      box.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6)) + dieHTML(1 + Math.floor(Math.random() * 6));
+      const slow = k / DICE_STEPS.length;
+      box.querySelectorAll('.die').forEach((d, n) => { d.style.transform = `translate(${(n ? 1 : -1) * (1 - slow) * (10 + Math.random() * 14)}%, ${-(1 - slow) * (20 + Math.random() * 30)}%) rotate(${(Math.random() - .5) * 120 * (1 - slow)}deg)`; });
+    }
+    diceT = setTimeout(spin, DICE_STEPS[k++]);
+  };
+  spin();
+}
+
+// ---------- upgrade buttons on the board ----------
+const LOCKICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
+const UPICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 4 12h5v9h6v-9h5z"/></svg>';
+function renderUps() {
+  const L = $('#ups'), m = me();
+  if (!S || S.phase !== 'playing' || !m || m.out || Date.now() < animUntil) { L.innerHTML = ''; return; }
+  L.innerHTML = T.map((t, i) => {
+    const pr = S.props[i];
+    if (t.t !== 'p' || pr?.o !== YOU || !ownsGroup(S, YOU, t.g) || pr.h >= 5) return '';
+    const err = buildCheck(S, YOU, i), [x, y] = tileCenter(i), cost = GRP[t.g].h;
+    return `<button class="upb ${err ? 'off' : ''}" style="left:${x}px;top:${y}px" data-up="${i}" ${err || busy ? 'disabled' : ''} title="${esc(err || `Upgrade ${t.n}: ${pr.h === 4 ? 'build a hotel' : 'add a house'} for $${cost}`)}" aria-label="Upgrade ${esc(t.n)} for $${cost}${err ? ': ' + esc(err) : ''}">${UPICON}<span>$${cost}</span></button>`;
+  }).join('');
+}
+$('#ups').onclick = (e) => { const i = e.target.closest('[data-up]')?.dataset.up; if (i != null) act('build', { tile: +i }); };
+
+new ResizeObserver(() => { placeTokens(); renderUps(); }).observe(board);
 const mq = matchMedia('(max-width:720px)');
 const mobileHomes = () => { if (mq.matches) $('#mobAct').append($('#center')); else board.insertBefore($('#center'), $('#toks')); };
 mq.addEventListener('change', mobileHomes); mobileHomes();
@@ -401,12 +578,16 @@ board.insertBefore(boardMid, $('#toks'));
 // ---------- rendering ----------
 const me = () => S?.players.find((p) => p.id === YOU);
 const pname = (id) => S.players.find((p) => p.id === id)?.name || 'Someone';
-let lastRoll = null;
+let lastRoll = null, lastTurnN = null, animUntil = 0, prevCash = {}, prevOwn = {}, prevHouses = {}, prevFull = null, lastCardKey = '', lastPhase = null, afterAnimT = null;
 
 function render(first) {
   status('');
-  updateTiles();
-  animateMoves();
+  const rolled = !first && S.turn && lastRoll !== null && S.turn.roll !== lastRoll;
+  if (S.turn) lastRoll = S.turn.roll; else lastRoll = null;
+  if (rolled) rollDice();
+  const moveMs = animateMoves(rolled && !reduceMotion() ? DICE_MS + 250 : 0);
+  animUntil = Math.max(animUntil, Date.now() + moveMs, rolled ? diceUntil + 80 : 0);
+  const wait = Math.max(0, animUntil - Date.now());
   placeTokens();
   renderCenter();
   renderPlayers();
@@ -414,11 +595,66 @@ function render(first) {
   renderTrades();
   renderMine();
   renderFeed();
-  if (S.turn && S.turn.roll !== lastRoll) {
-    if (lastRoll !== null && !first) { const d = $('#cDyn .dice'); if (d) { d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); } }
-    lastRoll = S.turn.roll;
+  renderUps();
+  clearTimeout(afterAnimT);
+  afterAnimT = setTimeout(() => { updateTiles(first); renderCenter(); renderUps(); placeTokens(); }, wait);
+  effects(first, wait);
+}
+
+// Money pop-ups, turn banners, set-complete celebrations, game start/end.
+function effects(first, wait) {
+  const later = (fn) => setTimeout(fn, wait);
+  if (!first && S.phase !== lastPhase) {
+    if (S.phase === 'playing') { banner('Game on!', 'good'); snd('turn'); }
+    if (S.phase === 'ended') {
+      const w = S.players.find((p) => p.id === S.winner);
+      later(() => { if (w) { banner(`${avBadge(w)}${esc(w.name)} wins!`, 'good'); const [x, y] = [board.clientWidth / 2, board.clientHeight / 2]; for (let k = 0; k < 3; k++) setTimeout(() => burstAt(x + (k - 1) * 80, y, COLORS), k * 250); snd('buy'); } });
+    }
+  }
+  lastPhase = S.phase;
+  if (S.phase !== 'playing') { prevCash = {}; prevOwn = {}; prevHouses = {}; prevFull = null; lastTurnN = null; return; }
+  // money
+  for (const p of S.players) {
+    const before = prevCash[p.id];
+    if (!first && before !== undefined && before !== p.cash) {
+      const diff = p.cash - before;
+      later(() => {
+        const el = tokEl(p.id);
+        if (el) fxAt(parseFloat(el.style.left), parseFloat(el.style.top) - el.offsetHeight * .6, (diff > 0 ? '+$' : '-$') + Math.abs(diff), diff > 0 ? 'plus' : 'minus');
+        const c = $(`#players [data-pid="${CSS.escape(p.id)}"] .cash`);
+        if (c) { c.classList.remove('up', 'down'); void c.offsetWidth; c.classList.add(diff > 0 ? 'up' : 'down'); }
+        if (p.id === YOU) snd(diff > 0 ? 'coin' : 'pay');
+      });
+    }
+    prevCash[p.id] = p.cash;
+  }
+  // purchases and buildings
+  for (let i = 0; i < 40; i++) {
+    const pr = S.props[i], o = pr?.o || null, h = pr?.h || 0;
+    if (!first && prevOwn[i] !== undefined && o && prevOwn[i] !== o) {
+      later(() => { const el = tileEls[i]; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); const ow = S.players.find((p) => p.id === o); burstAt(...tileCenter(i), [ow?.color || '#fff', '#ffd166', '#fff']); snd('buy'); });
+    }
+    if (!first && prevHouses[i] !== undefined && h > prevHouses[i]) {
+      later(() => { const [x, y] = tileCenter(i); fxAt(x, y, h === 5 ? 'Hotel!' : 'House +1', 'info'); burstAt(x, y, ['#5df29a', '#ffd166', '#fff']); snd('build'); });
+    }
+    prevOwn[i] = o; prevHouses[i] = h;
+  }
+  // a card was drawn
+  const ck = S.turn.card ? S.turn.roll + S.turn.card.m : '';
+  if (!first && ck && ck !== lastCardKey) later(() => snd('card'));
+  lastCardKey = ck;
+  // full country completed
+  const full = Object.keys(GT).filter((g) => ownsGroup(S, YOU, g));
+  if (prevFull && !first) for (const g of full) if (!prevFull.includes(g)) later(() => { banner(`You own all of ${esc(GRP[g].n)}!`, 'good'); toast(`Full set! Tap the gold Upgrade buttons on your ${GRP[g].n} cities to build houses.`); snd('buy'); });
+  prevFull = full;
+  // whose turn
+  if (S.turn.n !== lastTurnN) {
+    const cur = S.players[S.turn.i];
+    if (lastTurnN !== null && cur) later(() => { banner(`${avBadge(cur)}${cur.id === YOU ? 'Your turn!' : esc(cur.name) + "'s turn"}`, cur.id === YOU ? '' : 'alt'); if (cur.id === YOU) snd('turn'); });
+    lastTurnN = S.turn.n;
   }
 }
+const avBadge = (p) => `<span class="av">${avatarSVG(p.color, p.av)}</span>`;
 
 function updateTiles() {
   T.forEach((t, i) => {
@@ -428,8 +664,9 @@ function updateTiles() {
       el.classList.toggle('owned', !!o); el.classList.toggle('mort', !!pr?.m);
       if (o) el.style.setProperty('--own', o.color);
       const hs = el.querySelector('.hs');
-      if (hs) hs.innerHTML = !pr?.h ? '' : pr.h === 5 ? '<i class="ho"></i>' : '<i></i>'.repeat(pr.h);
-      el.setAttribute('aria-label', `${t.n}${o ? ', owned by ' + o.name : ''}`);
+      const want = !pr?.h ? '' : pr.h === 5 ? '<i class="ho"></i>' : '<i></i>'.repeat(pr.h);
+      if (hs && hs.innerHTML !== want) hs.innerHTML = want;
+      el.setAttribute('aria-label', `${t.n}${o ? ', owned by ' + o.name : ''}${pr?.h ? ', ' + (pr.h === 5 ? 'hotel' : pr.h + ' houses') : ''}`);
     }
     if (t.t === 'vac') el.querySelector('[data-k=pot]').textContent = S.settings.vacation && S.pot ? '$' + S.pot : '';
   });
@@ -448,7 +685,7 @@ function renderCenter() {
       else { joinBox.hidden = false; renderEditor($('#jAv'), false); }
     } else {
       h += `<div class="editor" id="cAv"></div>`;
-      if (S.host === YOU) h += `<div class="acts"><button class="hot" data-a="start" ${S.players.length < 2 || busy ? 'disabled' : ''}>Start game</button><button class="alt" data-a="leave">Leave</button></div>`;
+      if (S.host === YOU) h += `<div class="acts"><button class="hot" data-a="start" ${S.players.length < 2 || busy ? 'disabled' : ''}>Start game</button><button class="gold" data-a="addBot" ${S.players.length >= S.settings.max || busy ? 'disabled' : ''}>+ Add bot</button><button class="alt" data-a="leave">Leave</button></div>${S.players.length < 2 ? '<p class="msg mute" style="margin:0">No one else yet? Add a bot and play right away.</p>' : ''}`;
       else h += `<p class="msg mute">Waiting for ${esc(pname(S.host))} to start the game…</p><div class="acts"><button class="alt" data-a="leave">Leave</button></div>`;
     }
   } else if (S.phase === 'ended') {
@@ -457,9 +694,16 @@ function renderCenter() {
     h += S.host === YOU ? `<div class="acts"><button class="hot" data-a="newgame">Play again</button></div>` : `<p class="msg mute">The host can start a new round.</p>`;
   } else {
     const [d1, d2] = S.turn.dice || [1, 1];
-    h += `<div class="dice">${dieHTML(d1)}${dieHTML(d2)}</div>`;
-    if (S.turn.card) h += `<div class="cardpop"><small>${S.turn.card.d === 'chance' ? 'Surprise' : 'Treasure'}</small>${esc(S.turn.card.m)}</div>`;
+    const rolling = Date.now() < diceUntil, moving = Date.now() < animUntil;
+    h += `<div class="dice${rolling ? ' tumble' : ''}" id="dice">${rolling ? dieHTML(1 + Math.floor(Math.random() * 6)) + dieHTML(1 + Math.floor(Math.random() * 6)) : dieHTML(d1) + dieHTML(d2)}</div>`;
     const mine = cur && cur.id === YOU;
+    if (!rolling && S.turn.roll) h += `<div class="dtot">${d1} + ${d2} = ${d1 + d2}${d1 === d2 ? '<small>Doubles!</small>' : ''}</div>`;
+    if (moving) {
+      h += `<p class="msg mute">${cur ? esc(cur.name) + (rolling ? ' is rolling…' : ` moves ${d1 + d2} spaces…`) : ''}</p>`;
+    } else {
+    if (S.turn.card) h += `<div class="cardpop"><small>${S.turn.card.d === 'chance' ? 'Surprise' : 'Treasure'}</small>${esc(S.turn.card.m)}</div>`;
+    const ev = [...S.log].reverse().find((x) => !/ rolled \d/.test(x.m) && !/ drew /.test(x.m));
+    if (ev && !S.turn.card && !S.auction) h += `<div class="ev">${esc(ev.m)}</div>`;
     if (S.auction) {
       const A = S.auction, t = T[A.tile];
       const can = m && !m.out;
@@ -481,6 +725,7 @@ function renderCenter() {
       h += `<p class="msg"><span class="av" style="display:inline-block;vertical-align:middle;margin-right:6px">${avatarSVG(cur.color, cur.av)}</span><b>${esc(cur.name)}</b> is playing…</p>`;
       if (!m) h += '<p class="msg mute">You are watching this game.</p>';
     }
+    }
   }
   box.innerHTML = h;
   const cav = $('#cAv'); if (cav) renderEditor(cav, true);
@@ -494,8 +739,9 @@ function renderEditor(el, live) {
   if (!live && taken.has(myColor)) myColor = COLORS.find((c) => !taken.has(c)) || myColor;
   const rowName = { s: 'Body', f: 'Face', h: 'Hat' };
   el.innerHTML = `<div class="aved"><div class="avprev">${avatarSVG(m ? color : myColor, myAv, 'Your avatar')}</div><div class="avopts">
-    ${['s', 'f', 'h'].map((k) => `<div class="avrow"><span class="mute">${rowName[k]}</span><button class="alt" data-av="${k}" data-d="-1" aria-label="Previous ${rowName[k].toLowerCase()}">‹</button><b>${AV_NAMES[k][myAv[k]] || ''}</b><button class="alt" data-av="${k}" data-d="1" aria-label="Next ${rowName[k].toLowerCase()}">›</button></div>`).join('')}
+    ${['s', 'f', 'h'].map((k) => k === 'f' && myAv.img ? `<div class="avrow"><span class="mute">Face</span><span></span><b>Your photo</b><span></span></div>` : `<div class="avrow"><span class="mute">${rowName[k]}</span><button class="alt" data-av="${k}" data-d="-1" aria-label="Previous ${rowName[k].toLowerCase()}">‹</button><b>${AV_NAMES[k][myAv[k]] || ''}</b><button class="alt" data-av="${k}" data-d="1" aria-label="Next ${rowName[k].toLowerCase()}">›</button></div>`).join('')}
     <button class="sm alt" data-av="rnd">Shuffle my look</button></div></div>
+    <div class="photorow"><label class="filebtn">${myAv.img ? 'Change face photo' : 'Add face photo (optional)'}<input type="file" accept="image/*" data-photo style="position:absolute;opacity:0;width:1px;height:1px"></label>${myAv.img ? '<button class="sm alt" data-av="nophoto">Remove photo</button>' : ''}<small>Your photo is only shown to people in your room.</small></div>
     <div class="swatches">${COLORS.map((c) => `<button class="sw ${c === (m ? color : myColor) ? 'sel' : ''}" style="--c:${c}" data-c="${c}" aria-label="Colour ${c}" ${taken.has(c) ? 'disabled' : ''}></button>`).join('')}</div>`;
   el.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -505,9 +751,19 @@ function renderEditor(el, live) {
       return;
     }
     const k = b.dataset.av; if (!k) return;
-    if (k === 'rnd') myAv = randomAv();
+    if (k === 'rnd') myAv = { ...randomAv(), ...(myAv.img ? { img: myAv.img } : {}) };
+    else if (k === 'nophoto') { const { img, ...rest } = myAv; myAv = rest; }
     else myAv = { ...myAv, [k]: (myAv[k] + +b.dataset.d + AV_N[k]) % AV_N[k] };
-    store.set('fl_av', JSON.stringify(myAv));
+    saveAv(el, live);
+  };
+  el.onchange = async (e) => {
+    const inp = e.target.closest('[data-photo]'); if (!inp || !inp.files?.[0]) return;
+    try { myAv = { ...myAv, img: await photoToDataURL(inp.files[0]) }; saveAv(el, live); toast('Photo added to your avatar'); }
+    catch (err) { toast(err.message || 'That image could not be used'); }
+  };
+}
+function saveAv(el, live) {
+    try { store.set('fl_av', JSON.stringify(myAv)); } catch {}
     if (live && me()) {
       avPending = true; me().av = myAv;
       clearTimeout(avSendT);
@@ -515,7 +771,6 @@ function renderEditor(el, live) {
       placeTokens(); renderPlayers();
     }
     renderEditor(el, live);
-  };
 }
 function tickAuction() {
   const el = $('#auctT');
@@ -545,11 +800,11 @@ function renderPlayers() {
   $('#plTitle').textContent = `Players ${S.players.length}/${S.settings.max}`;
   $('#players').innerHTML = S.players.map((p) => {
     const nprops = Object.values(S.props).filter((x) => x.o === p.id).length;
-    const tags = [p.id === S.host ? 'host' : '', p.id === YOU ? 'you' : '', p.jail ? 'in prison' : '', p.cards ? `${p.cards} free pass` : '', S.phase !== 'lobby' && !p.out ? `${nprops} ${nprops === 1 ? 'property' : 'properties'}` : '', p.out ? 'bankrupt' : ''].filter(Boolean).join(' · ');
+    const tags = [p.id === S.host ? 'host' : '', p.bot ? 'bot' : '', p.id === YOU ? 'you' : '', p.jail ? 'in prison' : '', p.cards ? `${p.cards} free pass` : '', S.phase !== 'lobby' && !p.out ? `${nprops} ${nprops === 1 ? 'property' : 'properties'}` : '', p.out ? 'bankrupt' : ''].filter(Boolean).join(' · ');
     const btns = [];
     if (S.phase === 'playing' && me() && !me().out && p.id !== YOU && !p.out) btns.push(`<button class="sm alt" data-trade="${esc(p.id)}">Trade</button>`);
     if (S.host === YOU && p.id !== YOU && !p.out && S.phase !== 'ended') btns.push(`<button class="sm alt" data-kick="${esc(p.id)}">Remove</button>`);
-    return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}"><span class="av">${avatarSVG(p.color, p.av)}</span>
+    return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}" data-pid="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av)}</span>
       <div><div class="nm">${esc(p.name)}</div><div class="tags">${esc(tags)}</div></div><div class="cash">${S.phase === 'lobby' ? '' : (p.cash < 0 ? '-$' + -p.cash : '$' + p.cash)}</div>${btns.length ? `<div class="pb">${btns.join('')}</div>` : ''}</div>`;
   }).join('');
 }
@@ -607,15 +862,34 @@ function renderMine() {
   const show = S.phase === 'playing' && m && !m.out;
   $('#myCard').hidden = !show;
   if (!show) return;
-  const idx = Object.keys(S.props).map(Number).filter((i) => S.props[i].o === YOU).sort((a, b) => a - b);
-  $('#mine').innerHTML = idx.length ? idx.map((i) => {
-    const t = T[i], pr = S.props[i];
-    const g = t.t === 'p' ? GRP[t.g].c : '#4a4380';
-    const st = pr.m ? 'mortgaged' : pr.h === 5 ? 'hotel' : pr.h ? pr.h + (pr.h > 1 ? ' houses' : ' house') : '';
-    return `<button class="prow" data-tile="${i}"><i style="--g:${g}"></i><span>${esc(t.n)}</span><small>${st}</small></button>`;
-  }).join('') : '<p class="mute" style="margin:0">Nothing yet. Land on a city and buy it.</p>';
+  const mineIdx = (list) => list.filter((i) => S.props[i]?.o === YOU);
+  let h = '';
+  for (const g of Object.keys(GT)) {
+    const own = mineIdx(GT[g]); if (!own.length) continue;
+    const full = own.length === GT[g].length, cost = GRP[g].h;
+    h += `<div class="grp" style="--g:${GRP[g].c}"><h4>${esc(GRP[g].n)}<small class="${full ? 'full' : ''}">${full ? 'Full set · upgrades on' : `${own.length} of ${GT[g].length} cities`}</small></h4>`;
+    if (!full) h += `<div class="bar"><b style="width:${(own.length / GT[g].length) * 100}%"></b></div><small class="mute">Own all ${GT[g].length} to unlock upgrades (${GT[g].filter((i) => !own.includes(i)).map((i) => esc(T[i].n)).join(', ')} left)</small>`;
+    for (const i of own) {
+      const pr = S.props[i];
+      const hp = pr.h === 5 ? '<i class="ho"></i>' : '<i></i>'.repeat(pr.h);
+      const bErr = buildCheck(S, YOU, i), sErr = sellCheck(S, YOU, i);
+      h += `<div class="city"><button class="nmb" data-tile="${i}">${esc(T[i].n)}${pr.m ? ' <small class="mute">(mortgaged)</small>' : ''} <span class="hp">${hp}</span></button><span class="cb">`;
+      if (full && pr.h < 5) h += `<button class="sm ${bErr ? 'alt' : 'gold'}" data-b="${i}" ${bErr || busy ? 'disabled' : ''} title="${esc(bErr || '')}">▲ $${cost}</button>`;
+      if (!full) h += `<button class="sm alt" disabled title="Own all of ${esc(GRP[g].n)} to upgrade" aria-label="Upgrade locked">${LOCKICON.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} Locked</button>`;
+      if (pr.h) h += `<button class="sm alt" data-s="${i}" ${sErr || busy ? 'disabled' : ''} title="${esc(sErr || 'Sell a building for half price')}">▼</button>`;
+      h += '</span></div>';
+    }
+    h += '</div>';
+  }
+  const other = mineIdx(T.map((_, i) => i).filter((i) => T[i].t === 'air' || T[i].t === 'util'));
+  if (other.length) h += `<div class="grp" style="--g:#4a4380"><h4>Airports &amp; utilities<small>${other.length} owned</small></h4>${other.map((i) => `<div class="city"><button class="nmb" data-tile="${i}">${esc(T[i].n)}${S.props[i].m ? ' <small class="mute">(mortgaged)</small>' : ''}</button><span class="cb"><small class="mute">rent $${T[i].t === 'air' ? rent(S, i) : '—'}</small></span></div>`).join('')}</div>`;
+  $('#mine').innerHTML = h || '<p class="mute" style="margin:0">Nothing yet. Land on a city and buy it. Own a whole country to unlock upgrades.</p>';
 }
-$('#mine').onclick = (e) => { const i = e.target.closest('[data-tile]')?.dataset.tile; if (i) openTile(+i); };
+$('#mine').onclick = (e) => {
+  const b = e.target.closest('[data-b]')?.dataset.b; if (b != null) return act('build', { tile: +b });
+  const s = e.target.closest('[data-s]')?.dataset.s; if (s != null) return act('sell', { tile: +s });
+  const i = e.target.closest('[data-tile]')?.dataset.tile; if (i != null) openTile(+i);
+};
 $('#bankBtn').onclick = () => confirmBox('Declare bankruptcy?', 'You leave the game and your properties go back to the bank.', () => act('bankrupt'));
 
 let feedSig = '';
@@ -668,12 +942,24 @@ function openTile(i) {
     h += `<p style="margin:0">Owner: <b style="color:${o?.color}">${esc(o?.name)}</b>${pr.m ? ' · mortgaged' : ''}${pr.h ? ` · ${pr.h === 5 ? 'hotel' : pr.h + ' house(s)'}` : ''} · current rent <b>${t.t === 'util' ? (ownsUtil(pr.o) ? '10×' : '4×') + ' roll' : '$' + rent(S, i)}</b></p>`;
     if (pr.o === YOU) {
       const b = (a, label, err) => `<button class="sm ${err ? 'alt' : 'gold'}" data-ta="${a}" ${err || busy ? 'disabled' : ''} title="${esc(err || '')}">${label}</button>`;
+      if (t.t === 'p') {
+        const g = t.g, cities = GT[g], have = cities.filter((j) => S.props[j]?.o === YOU), full = have.length === cities.length;
+        const err = buildCheck(S, YOU, i), cost = GRP[g].h, lvl = pr.h;
+        const levels = ['1 house', '2 houses', '3 houses', '4 houses', 'Hotel'];
+        h += `<div class="upgr ${full ? '' : 'locked'}"><div class="ulv">${levels.map((l, k) => `<span class="${k < lvl ? 'on' : ''} ${k === 4 ? 'hotel' : ''}" title="${l}"></span>`).join('')}</div>`;
+        if (lvl >= 5) h += `<p style="margin:0"><b>Fully upgraded.</b> Rent is $${t.r[5]}.</p>`;
+        else {
+          h += `<p style="margin:0">${full ? `Next: <b>${levels[lvl]}</b> · rent $${rent(S, i)} → <b>$${t.r[lvl + 1]}</b>` : `Upgrades unlock when you own every city in <b>${esc(GRP[g].n)}</b>.`}</p>`;
+          h += `<button class="upbig ${err ? 'off' : ''}" data-ta="build" ${err || busy ? 'disabled' : ''}>${full ? UPICON : LOCKICON}<span>${full ? `Upgrade · $${cost}` : 'Upgrade locked'}</span></button>`;
+          if (!full) h += `<p class="mute" style="margin:0;font-size:14px">You own ${have.length} of ${cities.length}: ${have.map((j) => esc(T[j].n)).join(', ')}. Still need ${cities.filter((j) => !have.includes(j)).map((j) => `<b>${esc(T[j].n)}</b>${S.props[j] ? ` (owned by ${esc(pname(S.props[j].o))}, try a trade)` : ' (unowned)'}`).join(', ')}.</p>`;
+          else if (err) h += `<p class="mute" style="margin:0;font-size:14px">${esc(err)}</p>`;
+        }
+        h += '</div>';
+      }
       h += '<div class="row">';
-      if (t.t === 'p') h += b('build', `Build · $${GRP[t.g].h}`, buildCheck(S, YOU, i)) + b('sell', `Sell building · +$${GRP[t.g].h / 2}`, sellCheck(S, YOU, i));
+      if (t.t === 'p' && pr.h) h += b('sell', `Sell building · +$${GRP[t.g].h / 2}`, sellCheck(S, YOU, i));
       h += pr.m ? b('unmort', `Unmortgage · $${unmortCost(i)}`, unmortCheck(S, YOU, i)) : b('mort', `Mortgage · +$${t.p / 2}`, mortCheck(S, YOU, i));
       h += '</div>';
-      const hint = t.t === 'p' && buildCheck(S, YOU, i);
-      if (hint && hint !== 'Already has a hotel') h += `<p class="mute" style="margin:0;font-size:14px">${esc(hint)}</p>`;
     }
   } else if (OWN(t) && S?.phase === 'playing') h += '<p class="mute" style="margin:0">Nobody owns this yet.</p>';
   $('#dtBody').innerHTML = h;
