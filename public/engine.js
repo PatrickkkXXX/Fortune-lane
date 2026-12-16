@@ -1,0 +1,577 @@
+// Fortune Lane — game rules. Shared by the server (authoritative) and the browser (display only).
+
+export const COLORS = ['#ff5a5f', '#ffb020', '#ffe14d', '#4cd97b', '#2ec4f1', '#4f7dff', '#a56bff', '#ff6bd6', '#ff8a3d', '#e8e8f0'];
+
+export const GRP = {
+  br: { c: '#a0673f', h: 50, n: 'Egypt' },
+  lb: { c: '#7fd3f7', h: 50, n: 'Mexico' },
+  pk: { c: '#e05fb4', h: 100, n: 'Spain' },
+  or: { c: '#ff9330', h: 100, n: 'Australia' },
+  rd: { c: '#ef4040', h: 150, n: 'Brazil' },
+  ye: { c: '#f5d33b', h: 150, n: 'France' },
+  gr: { c: '#2fb36a', h: 200, n: 'Japan' },
+  db: { c: '#4a6cf0', h: 200, n: 'USA' },
+};
+
+const P = (n, g, p, r) => ({ t: 'p', n, g, p, r });
+export const T = [
+  { t: 'start', n: 'Start' },
+  P('Cairo', 'br', 60, [2, 10, 30, 90, 160, 250]),
+  { t: 'chest', n: 'Treasure' },
+  P('Alexandria', 'br', 60, [4, 20, 60, 180, 320, 450]),
+  { t: 'tax', n: 'Income tax', a: 200 },
+  { t: 'air', n: 'SIN Airport', p: 200 },
+  P('Cancún', 'lb', 100, [6, 30, 90, 270, 400, 550]),
+  { t: 'chance', n: 'Surprise' },
+  P('Guadalajara', 'lb', 100, [6, 30, 90, 270, 400, 550]),
+  P('Mexico City', 'lb', 120, [8, 40, 100, 300, 450, 600]),
+  { t: 'jail', n: 'Prison' },
+  P('Seville', 'pk', 140, [10, 50, 150, 450, 625, 750]),
+  { t: 'util', n: 'Power Co.', p: 150 },
+  P('Valencia', 'pk', 140, [10, 50, 150, 450, 625, 750]),
+  P('Madrid', 'pk', 160, [12, 60, 180, 500, 700, 900]),
+  { t: 'air', n: 'LHR Airport', p: 200 },
+  P('Perth', 'or', 180, [14, 70, 200, 550, 750, 950]),
+  { t: 'chest', n: 'Treasure' },
+  P('Melbourne', 'or', 180, [14, 70, 200, 550, 750, 950]),
+  P('Sydney', 'or', 200, [16, 80, 220, 600, 800, 1000]),
+  { t: 'vac', n: 'Vacation' },
+  P('Salvador', 'rd', 220, [18, 90, 250, 700, 875, 1050]),
+  { t: 'chance', n: 'Surprise' },
+  P('Rio', 'rd', 220, [18, 90, 250, 700, 875, 1050]),
+  P('São Paulo', 'rd', 240, [20, 100, 300, 750, 925, 1100]),
+  { t: 'air', n: 'JFK Airport', p: 200 },
+  P('Lyon', 'ye', 260, [22, 110, 330, 800, 975, 1150]),
+  P('Nice', 'ye', 260, [22, 110, 330, 800, 975, 1150]),
+  { t: 'util', n: 'Water Co.', p: 150 },
+  P('Paris', 'ye', 280, [24, 120, 360, 850, 1025, 1200]),
+  { t: 'gojail', n: 'Go to prison' },
+  P('Osaka', 'gr', 300, [26, 130, 390, 900, 1100, 1275]),
+  P('Kyoto', 'gr', 300, [26, 130, 390, 900, 1100, 1275]),
+  { t: 'chest', n: 'Treasure' },
+  P('Tokyo', 'gr', 320, [28, 150, 450, 1000, 1200, 1400]),
+  { t: 'air', n: 'CDG Airport', p: 200 },
+  { t: 'chance', n: 'Surprise' },
+  P('San Francisco', 'db', 350, [35, 175, 500, 1100, 1300, 1500]),
+  { t: 'tax', n: 'Luxury tax', a: 100 },
+  P('New York', 'db', 400, [50, 200, 600, 1400, 1700, 2000]),
+];
+
+export const OWN = (t) => t.t === 'p' || t.t === 'air' || t.t === 'util';
+export const GT = {};
+T.forEach((t, i) => { if (t.t === 'p') (GT[t.g] ||= []).push(i); });
+
+export const DEF = {
+  max: 10, cash: 1500, doubleSet: true, vacation: true, auction: true,
+  noPrisonRent: true, mortgage: true, evenBuild: true, randomOrder: true, pub: false,
+};
+export const CASH_OPTS = [1000, 1500, 2000, 2500, 3000];
+export const AUCTION_MS = 10000, BID_MS = 6000, BAIL = 50, START_PAY = 200;
+
+export class GameError extends Error {}
+const fail = (m) => { throw new GameError(m); };
+export const isGameError = (e) => e instanceof GameError;
+
+const int = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(x) || 0)));
+const cleanName = (n) => String(n ?? '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Player';
+const pl = (S, id) => S.players.find((p) => p.id === id);
+export const alive = (S) => S.players.filter((p) => !p.out);
+export const unmortCost = (i) => Math.ceil((T[i].p / 2) * 1.1);
+
+function log(S, m, p) {
+  S.log.push({ m, p: p ?? null, t: S.now });
+  if (S.log.length > 80) S.log.splice(0, S.log.length - 80);
+}
+
+export const AV_N = { s: 4, f: 7, h: 8 }; // shapes, faces, hats
+export const cleanAv = (a) => ({ s: int(a?.s, 0, AV_N.s - 1), f: int(a?.f, 0, AV_N.f - 1), h: int(a?.h, 0, AV_N.h - 1) });
+
+export function newPlayer(id, name, color, av) {
+  return { id, name: cleanName(name), color, av: cleanAv(av), pos: 0, cash: 0, jail: 0, jt: 0, cards: 0, out: false };
+}
+
+export function newState(code, hostId, hostName, color, now, av) {
+  const S = {
+    v: 1, code, host: hostId, phase: 'lobby', created: now, now,
+    settings: { ...DEF }, players: [], props: {}, pot: 0, trades: [], auction: null,
+    turn: null, winner: null, log: [], chat: [], errs: {},
+  };
+  S.players.push(newPlayer(hostId, hostName, COLORS.includes(color) ? color : COLORS[0], av));
+  log(S, `${S.players[0].name} opened the room`, hostId);
+  return S;
+}
+
+export const ownsGroup = (S, pid, g) => GT[g].every((i) => S.props[i]?.o === pid);
+const groupHouses = (S, g) => GT[g].map((i) => S.props[i]?.h || 0);
+const countType = (S, pid, type) => T.filter((t, i) => t.t === type && S.props[i]?.o === pid).length;
+
+export function rent(S, i, diceSum) {
+  const t = T[i], pr = S.props[i];
+  if (!pr) return 0;
+  if (t.t === 'p') {
+    if (pr.h) return t.r[pr.h];
+    return S.settings.doubleSet && ownsGroup(S, pr.o, t.g) ? t.r[0] * 2 : t.r[0];
+  }
+  if (t.t === 'air') return 25 * 2 ** (countType(S, pr.o, 'air') - 1);
+  if (t.t === 'util') return (diceSum || 7) * (countType(S, pr.o, 'util') === 2 ? 10 : 4);
+  return 0;
+}
+
+export function buildCheck(S, pid, i) {
+  const t = T[i], pr = S.props[i];
+  if (!t || t.t !== 'p' || !pr || pr.o !== pid) return 'Not your city';
+  if (!ownsGroup(S, pid, t.g)) return `Own all of ${GRP[t.g].n} first`;
+  if (GT[t.g].some((j) => S.props[j].m)) return 'Unmortgage the whole country first';
+  if (pr.h >= 5) return 'Already has a hotel';
+  if (S.settings.evenBuild && pr.h > Math.min(...groupHouses(S, t.g))) return 'Build evenly across the country';
+  if (pl(S, pid).cash < GRP[t.g].h) return 'Not enough cash';
+  return null;
+}
+export function sellCheck(S, pid, i) {
+  const t = T[i], pr = S.props[i];
+  if (!t || t.t !== 'p' || !pr || pr.o !== pid) return 'Not your city';
+  if (!pr.h) return 'Nothing to sell';
+  if (S.settings.evenBuild && pr.h < Math.max(...groupHouses(S, t.g))) return 'Sell evenly across the country';
+  return null;
+}
+export function mortCheck(S, pid, i) {
+  const t = T[i], pr = S.props[i];
+  if (!S.settings.mortgage) return 'Mortgages are off in this room';
+  if (!pr || pr.o !== pid) return 'Not yours';
+  if (pr.m) return 'Already mortgaged';
+  if (t.t === 'p' && groupHouses(S, t.g).some((h) => h)) return 'Sell the houses in this country first';
+  return null;
+}
+export function unmortCheck(S, pid, i) {
+  const pr = S.props[i];
+  if (!pr || pr.o !== pid) return 'Not yours';
+  if (!pr.m) return 'Not mortgaged';
+  if (pl(S, pid).cash < unmortCost(i)) return 'Not enough cash';
+  return null;
+}
+
+function pay(S, from, to, amt, pot) {
+  if (amt <= 0) return;
+  from.cash -= amt;
+  if (to) to.cash += amt;
+  else if (pot && S.settings.vacation) S.pot += amt;
+  if (from.cash < 0) log(S, `${from.name} is $${-from.cash} in debt`, from.id);
+}
+
+function sendJail(S, p) {
+  p.pos = 10; p.jail = 1; p.jt = 0;
+  log(S, `${p.name} goes to prison`, p.id);
+  const cur = S.players[S.turn.i];
+  if (cur === p) { S.turn.again = false; S.turn.dbl = 0; S.turn.stage = 'done'; }
+}
+
+function moveTo(S, p, target, ctx) {
+  if (target < p.pos) { p.cash += START_PAY; log(S, `${p.name} passed Start and collected $${START_PAY}`, p.id); }
+  p.pos = target;
+  land(S, p, ctx);
+}
+function moveBy(S, p, steps, ctx) {
+  const to = (p.pos + steps) % 40;
+  if (to < p.pos) { p.cash += START_PAY; log(S, `${p.name} passed Start and collected $${START_PAY}`, p.id); }
+  p.pos = to;
+  land(S, p, ctx);
+}
+
+const gain = (n) => (S, p) => { p.cash += n; };
+const lose = (n) => (S, p) => pay(S, p, null, n, true);
+const repairs = (h, ho) => (S, p) => {
+  let cost = 0;
+  for (const [i, pr] of Object.entries(S.props)) if (pr.o === p.id && pr.h) cost += pr.h === 5 ? ho : pr.h * h;
+  if (cost) pay(S, p, null, cost, true);
+};
+const nearest = (type, extra) => (S, p, c) => {
+  let i = p.pos;
+  do i = (i + 1) % 40; while (T[i].t !== type);
+  Object.assign(c, extra);
+  moveTo(S, p, i, c);
+};
+
+export const CHANCE = [
+  ['Red-eye flight to Start. Collect $200.', (S, p, c) => moveTo(S, p, 0, c)],
+  ['Fly to São Paulo. Collect $200 if you pass Start.', (S, p, c) => moveTo(S, p, 24, c)],
+  ['Business trip to Seville. Collect $200 if you pass Start.', (S, p, c) => moveTo(S, p, 11, c)],
+  ['Conference in New York. Head straight there.', (S, p, c) => moveTo(S, p, 39, c)],
+  ['Go to the nearest airport. If someone owns it, pay double rent.', nearest('air', { airMult: 2 })],
+  ['Go to the nearest utility. If someone owns it, pay 10× your roll.', nearest('util', { utilMult: 10 })],
+  ['Your side hustle pays off. Collect $50.', gain(50)],
+  ['Free pass. Keep it to walk out of prison.', (S, p) => { p.cards++; }],
+  ['Wrong turn. Go back 3 spaces.', (S, p, c) => { p.pos = (p.pos + 37) % 40; land(S, p, c); }],
+  ['Caught speeding to the office. Go straight to prison.', (S, p) => sendJail(S, p)],
+  ['Renovation season: pay $25 per house and $100 per hotel.', repairs(25, 100)],
+  ['Parking ticket. Pay $15.', lose(15)],
+  ['Weekend getaway via SIN Airport. Collect $200 if you pass Start.', (S, p, c) => moveTo(S, p, 5, c)],
+  ['You were voted team lead. Pay every player $50.', (S, p) => { for (const q of alive(S)) if (q !== p) pay(S, p, q, 50); }],
+  ['Your startup gets acquired. Collect $150.', gain(150)],
+];
+export const CHEST = [
+  ['Advance to Start. Collect $200.', (S, p, c) => moveTo(S, p, 0, c)],
+  ['Payroll glitch in your favour. Collect $200.', gain(200)],
+  ['Dentist visit. Pay $50.', lose(50)],
+  ['You sold some old shares. Collect $50.', gain(50)],
+  ['Free pass. Keep it to walk out of prison.', (S, p) => { p.cards++; }],
+  ['Audit gone wrong. Go straight to prison.', (S, p) => sendJail(S, p)],
+  ['Holiday bonus. Collect $100.', gain(100)],
+  ['Tax refund. Collect $20.', gain(20)],
+  ['It is your birthday! Collect $10 from every player.', (S, p) => { for (const q of alive(S)) if (q !== p) pay(S, q, p, 10); }],
+  ['Insurance payout. Collect $100.', gain(100)],
+  ['Hospital bill. Pay $100.', lose(100)],
+  ['Course fees. Pay $50.', lose(50)],
+  ['Freelance gig. Collect $25.', gain(25)],
+  ['Street works: pay $40 per house and $115 per hotel.', repairs(40, 115)],
+  ['Second place in the office bake-off. Collect $10.', gain(10)],
+  ['A distant aunt leaves you $100.', gain(100)],
+];
+
+function land(S, p, ctx) {
+  const i = p.pos, t = T[i];
+  if (OWN(t)) {
+    const pr = S.props[i];
+    if (!pr) { S.turn.stage = 'buy'; S.turn.tile = i; return; }
+    if (pr.o === p.id || pr.m) return;
+    const owner = pl(S, pr.o);
+    if (!owner || owner.out) return;
+    if (owner.jail && S.settings.noPrisonRent) { log(S, `${owner.name} is in prison, so no rent for ${t.n}`, owner.id); return; }
+    let r = rent(S, i, ctx.dice);
+    if (t.t === 'util' && ctx.utilMult) r = ctx.dice * ctx.utilMult;
+    if (t.t === 'air' && ctx.airMult) r *= ctx.airMult;
+    log(S, `${p.name} paid $${r} rent to ${owner.name} for ${t.n}`, p.id);
+    pay(S, p, owner, r);
+  } else if (t.t === 'tax') {
+    log(S, `${p.name} paid $${t.a} ${t.n.toLowerCase()}`, p.id);
+    pay(S, p, null, t.a, true);
+  } else if (t.t === 'vac') {
+    if (S.settings.vacation && S.pot > 0) { log(S, `${p.name} collected $${S.pot} vacation cash`, p.id); p.cash += S.pot; S.pot = 0; }
+  } else if (t.t === 'gojail') {
+    sendJail(S, p);
+  } else if (t.t === 'chance' || t.t === 'chest') {
+    const deck = t.t === 'chance' ? CHANCE : CHEST;
+    const [text, fx] = deck[Math.floor(ctx.rnd() * deck.length)];
+    S.turn.card = { d: t.t, m: text };
+    log(S, `${p.name} drew ${t.n}: ${text}`, p.id);
+    fx(S, p, ctx);
+  }
+}
+
+function settle(S) {
+  // After landing: decide whether the player rolls again.
+  const p = S.players[S.turn.i];
+  if (S.turn.stage === 'buy' || S.turn.stage === 'auction') return;
+  S.turn.stage = S.turn.again && !p.jail && !p.out ? 'roll' : 'done';
+}
+
+function nextTurn(S) {
+  if (S.phase !== 'playing') return;
+  const n = S.players.length;
+  let i = S.turn.i;
+  for (let k = 0; k < n; k++) { i = (i + 1) % n; if (!S.players[i].out) break; }
+  S.turn = { i, stage: 'roll', dbl: 0, again: false, dice: S.turn.dice, tile: null, roll: S.turn.roll, card: null, n: (S.turn.n || 0) + 1 };
+}
+
+function checkWinner(S) {
+  const a = alive(S);
+  if (S.phase === 'playing' && a.length <= 1) {
+    S.phase = 'ended'; S.winner = a[0]?.id ?? null; S.auction = null;
+    log(S, a[0] ? `${a[0].name} wins the game!` : 'Game over', a[0]?.id);
+  }
+}
+
+function bankrupt(S, p, why) {
+  if (p.out) return;
+  p.out = true; p.cash = 0; p.cards = 0; p.jail = 0;
+  for (const k of Object.keys(S.props)) if (S.props[k].o === p.id) delete S.props[k];
+  S.trades = S.trades.filter((t) => t.from !== p.id && t.to !== p.id);
+  if (S.auction && S.auction.by === p.id) { S.auction.by = null; S.auction.bid = 0; }
+  log(S, `${p.name} ${why || 'went bankrupt'}`, p.id);
+  checkWinner(S);
+  if (S.phase === 'playing' && S.players[S.turn.i] === p && !S.auction) nextTurn(S);
+}
+
+function finishBuy(S) {
+  S.turn.tile = null;
+  S.turn.stage = 'moved';
+  settle(S);
+  if (S.players[S.turn.i].out) nextTurn(S);
+}
+
+function endAuction(S) {
+  const a = S.auction; S.auction = null;
+  const w = a.by && pl(S, a.by);
+  if (w && !w.out && w.cash >= a.bid && !S.props[a.tile]) {
+    w.cash -= a.bid; S.props[a.tile] = { o: w.id, h: 0, m: false };
+    log(S, `${w.name} won ${T[a.tile].n} at auction for $${a.bid}`, w.id);
+  } else log(S, `Nobody bought ${T[a.tile].n}`);
+  finishBuy(S);
+}
+
+export function tick(S, now) {
+  S.now = now;
+  if (S.phase === 'playing' && S.auction && now >= S.auction.end) { endAuction(S); return true; }
+  return false;
+}
+
+function validTrade(S, tr) {
+  const a = pl(S, tr.from), b = pl(S, tr.to);
+  if (!a || !b || a.out || b.out || a === b) return 'That player is not in the game';
+  const chk = (props, owner) => {
+    for (const i of props) {
+      const pr = S.props[i];
+      if (!pr || pr.o !== owner) return `${T[i]?.n || 'A property'} has changed hands`;
+      if (T[i].t === 'p' && groupHouses(S, T[i].g).some((h) => h)) return `Sell the houses in ${GRP[T[i].g].n} before trading`;
+    }
+    return null;
+  };
+  return chk(tr.give.props, a.id) || chk(tr.get.props, b.id);
+}
+
+function cleanSide(x) {
+  const props = [...new Set((Array.isArray(x?.props) ? x.props : []).map((i) => int(i, 0, 39)))].filter((i) => OWN(T[i])).slice(0, 28);
+  return { cash: int(x?.cash, 0, 1e6), props };
+}
+
+// Apply one player's action. Mutates S. Throws GameError for a refused action.
+export function apply(S, pid, type, a, ctx) {
+  a = a && typeof a === 'object' ? a : {};
+  S.now = ctx.now;
+  const me = pl(S, pid);
+  const host = S.host === pid;
+
+  // ---- lobby & general ----
+  switch (type) {
+    case 'join': {
+      if (me) { me.name = cleanName(a.name); if (a.av) me.av = cleanAv(a.av); return; }
+      if (S.phase !== 'lobby') fail('This game has already started');
+      if (S.players.length >= S.settings.max) fail('This room is full');
+      let color = a.color;
+      if (!COLORS.includes(color) || S.players.some((p) => p.color === color)) color = COLORS.find((c) => !S.players.some((p) => p.color === c));
+      const p = newPlayer(pid, a.name, color, a.av);
+      S.players.push(p);
+      log(S, `${p.name} joined`, pid);
+      return;
+    }
+    case 'chat': {
+      if (!me) fail('Join the room to chat');
+      const m = String(a.m ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 240);
+      if (!m) return;
+      S.chat.push({ p: pid, m, t: ctx.now });
+      if (S.chat.length > 60) S.chat.splice(0, S.chat.length - 60);
+      return;
+    }
+  }
+  if (!me) fail('You are watching this game');
+  if (type === 'avatar') { me.av = cleanAv(a.av); return; }
+
+  if (S.phase === 'lobby') {
+    switch (type) {
+      case 'leave': {
+        S.players = S.players.filter((p) => p !== me);
+        log(S, `${me.name} left`, pid);
+        if (host && S.players[0]) { S.host = S.players[0].id; log(S, `${S.players[0].name} is now the host`, S.host); }
+        return;
+      }
+      case 'color': {
+        if (!COLORS.includes(a.color)) fail('Unknown colour');
+        if (S.players.some((p) => p !== me && p.color === a.color)) fail('Someone already has that colour');
+        me.color = a.color; return;
+      }
+      case 'settings': {
+        if (!host) fail('Only the host can change settings');
+        const s = S.settings;
+        if ('max' in a) s.max = int(a.max, Math.max(2, S.players.length), 10);
+        if ('cash' in a && CASH_OPTS.includes(+a.cash)) s.cash = +a.cash;
+        for (const k of ['doubleSet', 'vacation', 'auction', 'noPrisonRent', 'mortgage', 'evenBuild', 'randomOrder', 'pub']) if (k in a) s[k] = !!a[k];
+        return;
+      }
+      case 'kick': {
+        if (!host) fail('Only the host can remove players');
+        const v = pl(S, a.pid);
+        if (!v || v === me) fail('Cannot remove that player');
+        S.players = S.players.filter((p) => p !== v);
+        log(S, `${v.name} was removed by the host`, v.id);
+        return;
+      }
+      case 'start': {
+        if (!host) fail('Only the host can start');
+        if (S.players.length < 2) fail('You need at least 2 players');
+        for (const p of S.players) Object.assign(p, { pos: 0, cash: S.settings.cash, jail: 0, jt: 0, cards: 0, out: false });
+        if (S.settings.randomOrder) {
+          for (let i = S.players.length - 1; i > 0; i--) { const j = Math.floor(ctx.rnd() * (i + 1)); [S.players[i], S.players[j]] = [S.players[j], S.players[i]]; }
+        }
+        Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], auction: null, winner: null });
+        S.turn = { i: 0, stage: 'roll', dbl: 0, again: false, dice: [3, 4], tile: null, roll: 0, card: null, n: 1 };
+        log(S, `Game started. ${S.players[0].name} goes first`);
+        return;
+      }
+    }
+    fail('The game has not started yet');
+  }
+
+  if (S.phase === 'ended') {
+    if (type === 'newgame') {
+      if (!host) fail('Only the host can restart');
+      Object.assign(S, { phase: 'lobby', props: {}, pot: 0, trades: [], auction: null, winner: null, turn: null });
+      for (const p of S.players) Object.assign(p, { pos: 0, cash: 0, jail: 0, jt: 0, cards: 0, out: false });
+      log(S, 'Back to the lobby for another round');
+      return;
+    }
+    fail('The game is over');
+  }
+
+  // ---- playing ----
+  if (me.out) fail('You are out of this game');
+  const cur = S.players[S.turn.i];
+  const myTurn = cur === me;
+  const needTurn = () => { if (!myTurn) fail('Wait for your turn'); if (S.auction) fail('An auction is running'); };
+
+  switch (type) {
+    case 'roll': {
+      needTurn();
+      if (S.turn.stage !== 'roll') fail('You cannot roll now');
+      if (me.cash < 0) fail('Clear your debt first: sell houses or mortgage');
+      const d1 = 1 + Math.floor(ctx.rnd() * 6), d2 = 1 + Math.floor(ctx.rnd() * 6);
+      const dbl = d1 === d2, sum = d1 + d2;
+      S.turn.dice = [d1, d2]; S.turn.roll = (S.turn.roll || 0) + 1; S.turn.card = null; S.turn.stage = 'moved';
+      log(S, `${me.name} rolled ${d1} + ${d2}${dbl ? ' (doubles)' : ''}`, pid);
+      const c = { dice: sum, rnd: ctx.rnd };
+      if (me.jail) {
+        if (dbl) { me.jail = 0; me.jt = 0; S.turn.again = false; log(S, `${me.name} rolled out of prison`, pid); moveBy(S, me, sum, c); }
+        else {
+          me.jt++;
+          if (me.jt >= 3) {
+            log(S, `${me.name} paid $${BAIL} bail after three tries`, pid);
+            pay(S, me, null, BAIL, true); me.jail = 0; me.jt = 0; S.turn.again = false; moveBy(S, me, sum, c);
+          } else { S.turn.stage = 'done'; return; }
+        }
+      } else {
+        if (dbl) {
+          S.turn.dbl++;
+          if (S.turn.dbl >= 3) { log(S, `${me.name} rolled three doubles in a row`, pid); sendJail(S, me); return; }
+        }
+        S.turn.again = dbl;
+        moveBy(S, me, sum, c);
+      }
+      settle(S);
+      return;
+    }
+    case 'buy': {
+      needTurn();
+      if (S.turn.stage !== 'buy') fail('Nothing to buy');
+      const i = S.turn.tile, t = T[i];
+      if (S.props[i]) fail('Already owned');
+      if (me.cash < t.p) fail('Not enough cash');
+      me.cash -= t.p; S.props[i] = { o: pid, h: 0, m: false };
+      log(S, `${me.name} bought ${t.n} for $${t.p}`, pid);
+      finishBuy(S);
+      return;
+    }
+    case 'skip': {
+      needTurn();
+      if (S.turn.stage !== 'buy') fail('Nothing to skip');
+      const i = S.turn.tile;
+      if (S.settings.auction) {
+        S.auction = { tile: i, bid: 0, by: null, end: ctx.now + AUCTION_MS };
+        S.turn.stage = 'auction';
+        log(S, `${T[i].n} is up for auction`, pid);
+      } else { log(S, `${me.name} passed on ${T[i].n}`, pid); finishBuy(S); }
+      return;
+    }
+    case 'bid': {
+      const A = S.auction;
+      if (!A) fail('No auction running');
+      const amt = int(a.amt, 1, 1e6);
+      if (amt <= A.bid) fail('Someone already bid more');
+      if (me.cash < amt) fail('Not enough cash');
+      A.bid = amt; A.by = pid; A.end = Math.max(A.end, ctx.now + BID_MS);
+      log(S, `${me.name} bid $${amt}`, pid);
+      return;
+    }
+    case 'end': {
+      needTurn();
+      if (S.turn.stage !== 'done') fail(S.turn.stage === 'roll' ? 'Roll first' : 'Finish your move first');
+      if (me.cash < 0) fail('Clear your debt or declare bankruptcy before ending your turn');
+      nextTurn(S);
+      return;
+    }
+    case 'bail': {
+      needTurn();
+      if (!me.jail || S.turn.stage !== 'roll') fail('You are not in prison');
+      if (me.cash < BAIL) fail('Not enough cash');
+      pay(S, me, null, BAIL, true); me.jail = 0; me.jt = 0;
+      log(S, `${me.name} paid $${BAIL} bail`, pid);
+      return;
+    }
+    case 'pass': {
+      needTurn();
+      if (!me.jail || S.turn.stage !== 'roll') fail('You are not in prison');
+      if (me.cards < 1) fail('You have no free pass');
+      me.cards--; me.jail = 0; me.jt = 0;
+      log(S, `${me.name} used a free pass to leave prison`, pid);
+      return;
+    }
+    case 'build': case 'sell': case 'mort': case 'unmort': {
+      const i = int(a.tile, 0, 39), t = T[i];
+      const err = { build: buildCheck, sell: sellCheck, mort: mortCheck, unmort: unmortCheck }[type](S, pid, i);
+      if (err) fail(err);
+      const pr = S.props[i];
+      if (type === 'build') { me.cash -= GRP[t.g].h; pr.h++; log(S, `${me.name} built ${pr.h === 5 ? 'a hotel' : 'a house'} in ${t.n}`, pid); }
+      if (type === 'sell') { me.cash += GRP[t.g].h / 2; pr.h--; log(S, `${me.name} sold a building in ${t.n}`, pid); }
+      if (type === 'mort') { me.cash += t.p / 2; pr.m = true; log(S, `${me.name} mortgaged ${t.n} for $${t.p / 2}`, pid); }
+      if (type === 'unmort') { me.cash -= unmortCost(i); pr.m = false; log(S, `${me.name} paid off the mortgage on ${t.n}`, pid); }
+      return;
+    }
+    case 'trade': {
+      const tr = { id: Math.floor(ctx.rnd() * 1e9).toString(36), from: pid, to: String(a.to), give: cleanSide(a.give), get: cleanSide(a.get) };
+      if (!tr.give.cash && !tr.get.cash && !tr.give.props.length && !tr.get.props.length) fail('The offer is empty');
+      const err = validTrade(S, tr);
+      if (err) fail(err);
+      if (me.cash < tr.give.cash) fail('You do not have that much cash');
+      S.trades = S.trades.filter((x) => !(x.from === pid && x.to === tr.to));
+      S.trades.push(tr);
+      if (S.trades.length > 30) S.trades.shift();
+      log(S, `${me.name} sent a trade offer to ${pl(S, tr.to).name}`, pid);
+      return;
+    }
+    case 'tAccept': {
+      const tr = S.trades.find((x) => x.id === a.id);
+      if (!tr || tr.to !== pid) fail('That offer is gone');
+      const err = validTrade(S, tr);
+      if (err) { S.trades = S.trades.filter((x) => x !== tr); fail(err); }
+      const A = pl(S, tr.from), B = me;
+      if (A.cash < tr.give.cash) fail(`${A.name} no longer has $${tr.give.cash}`);
+      if (B.cash < tr.get.cash) fail('You do not have enough cash');
+      A.cash += tr.get.cash - tr.give.cash; B.cash += tr.give.cash - tr.get.cash;
+      for (const i of tr.give.props) S.props[i].o = B.id;
+      for (const i of tr.get.props) S.props[i].o = A.id;
+      S.trades = S.trades.filter((x) => x !== tr);
+      log(S, `${B.name} accepted a trade from ${A.name}`, pid);
+      return;
+    }
+    case 'tDecline': {
+      const tr = S.trades.find((x) => x.id === a.id);
+      if (!tr || (tr.to !== pid && tr.from !== pid)) fail('That offer is gone');
+      S.trades = S.trades.filter((x) => x !== tr);
+      log(S, tr.from === pid ? `${me.name} withdrew a trade offer` : `${me.name} declined a trade offer`, pid);
+      return;
+    }
+    case 'bankrupt': { bankrupt(S, me, 'declared bankruptcy'); return; }
+    case 'leave': { bankrupt(S, me, 'left the game'); return; }
+    case 'kick': {
+      if (!host) fail('Only the host can remove players');
+      const v = pl(S, a.pid);
+      if (!v || v === me || v.out) fail('Cannot remove that player');
+      bankrupt(S, v, 'was removed by the host');
+      return;
+    }
+  }
+  fail('Unknown action');
+}
+
+// Strip private fields before sending state to a browser.
+export function publicState(S) {
+  const { keys, ...rest } = S;
+  return rest;
+}
