@@ -76,21 +76,32 @@ input:focus{border-color:var(--sup);outline:none}
 .invite input{font-size:14px;min-height:40px}
 .bw{container-type:inline-size;width:min(100%,calc(100vh - 32px));margin:0 auto}
 .board{position:relative;display:grid;grid-template-columns:1.55fr repeat(9,1fr) 1.55fr;grid-template-rows:1.55fr repeat(9,1fr) 1.55fr;aspect-ratio:1;gap:.45cqi;background:#0d0820;padding:.7cqi;border-radius:2.4cqi;box-shadow:0 20px 60px #0007}
-.t{background:var(--tile);border-radius:.9cqi;position:relative;display:flex;overflow:hidden;cursor:pointer;font-size:max(7px,1.25cqi);line-height:1.08;text-align:center;border:0;padding:0;min-height:0;color:var(--ink);font-weight:700}
+.t{background:var(--tile);border-radius:.9cqi;position:relative;display:flex;overflow:visible;cursor:pointer;font-size:max(7px,1.25cqi);line-height:1.08;text-align:center;border:0;padding:0;min-height:0;color:var(--ink);font-weight:700}
 .t:hover{filter:brightness(1.2)}
 .t.top{flex-direction:column-reverse}.t.right{flex-direction:row}.t.bottom{flex-direction:column}.t.left{flex-direction:row-reverse}
 .band{flex:0 0 22%;display:flex;align-items:center;justify-content:center;gap:.3cqi;background:var(--g,#3b3168)}
 .t.right .band,.t.left .band{flex-direction:column}
-.bd{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:.3cqi;gap:.2cqi}
+.bd{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:.3cqi;gap:.2cqi;overflow:hidden;border-radius:inherit}
+.t.prop{--dir:to bottom;background:linear-gradient(var(--dir),var(--tile) 35%,color-mix(in srgb,var(--g) 38%,var(--tile)))}
+.t.prop.bottom{--dir:to top}.t.prop.left{--dir:to right}.t.prop.right{--dir:to left}
+.t.top .bd{padding-bottom:2.2cqi}.t.bottom .bd{flex-direction:column-reverse;padding-top:2.2cqi}
+.t.left .bd,.t.right .bd{writing-mode:vertical-rl;flex-direction:column-reverse}.t.right .bd{flex-direction:column}
+.t.left .bd{padding-right:2.2cqi}.t.right .bd{padding-left:2.2cqi}
+.t.left .bd svg,.t.right .bd svg{transform:rotate(90deg)}
+.flag{position:absolute;width:3.3cqi;height:3.3cqi;min-width:15px;min-height:15px;border-radius:50%;box-shadow:0 0 0 .3cqi #fff,0 .3cqi .8cqi #000a;z-index:2;pointer-events:none;overflow:hidden;background:#fff}
+.flag svg{width:100%;height:100%;display:block}
+.t.top .flag{left:50%;bottom:0;transform:translate(-50%,50%)}.t.bottom .flag{left:50%;top:0;transform:translate(-50%,-50%)}
+.t.left .flag{right:0;top:50%;transform:translate(50%,-50%)}.t.right .flag{left:0;top:50%;transform:translate(-50%,-50%)}
 .bd b{font-weight:800;overflow-wrap:break-word;hyphens:auto}
-.pr{font-size:.92em;color:var(--mute);padding:.1cqi .5cqi;border-radius:99px}
+.pr{font-size:.92em;color:#fff;background:#0007;padding:.25cqi .6cqi;border-radius:.6cqi;font-weight:800}
 .t.owned{box-shadow:inset 0 0 0 .35cqi var(--own)}
 .t.owned .pr{background:var(--own);color:#160f2c}
 .t.mort .bd{opacity:.4}.t.mort .pr::after{content:" M"}
 .hs{display:flex;gap:.2cqi}.hs i{width:1.35cqi;height:1.35cqi;min-width:6px;min-height:6px;background:#5df29a;clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}.hs i.ho{width:2.4cqi;height:1.6cqi;background:#ff3355;clip-path:polygon(0 30%,50% 0,100% 30%,100% 100%,0 100%)}
 @keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
 .t svg{width:3.4cqi;height:3.4cqi;flex:none}
-.t.corner{flex-direction:column;align-items:center;justify-content:center;gap:.6cqi;font-size:max(8px,1.5cqi);background:#33296a}
+.t.corner{flex-direction:column;align-items:center;justify-content:center;gap:.6cqi;font-size:max(8px,1.5cqi);background:radial-gradient(circle at 50% 35%,#4a3c8c,#2a2150);overflow:hidden}
+.t.corner .pr:empty{display:none}
 .t.corner svg{width:5cqi;height:5cqi}
 .t.spec .bd{justify-content:center}
 .center{grid-area:2/2/11/11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqi;padding:2cqi;text-align:center;min-height:0;overflow:auto}
@@ -100,7 +111,8 @@ input:focus{border-color:var(--sup);outline:none}
 .center .acts{display:flex;gap:1cqi;flex-wrap:wrap;justify-content:center}
 .center button{font-size:max(14px,1.9cqi)}
 .dice{display:flex;gap:2cqi}
-.die{width:clamp(40px,8cqi,64px);height:clamp(40px,8cqi,64px);display:block;filter:drop-shadow(0 .5cqi 0 #c9c3e6)}
+.die{width:clamp(46px,11cqi,96px);height:clamp(46px,11cqi,96px);display:block;filter:drop-shadow(0 .8cqi 1.2cqi #000b)}
+.dice{gap:3cqi}.dice:not(.tumble) .die{transform:rotate(-9deg)}.dice:not(.tumble) .die+.die{transform:rotate(7deg) translateY(6%)}
 .dice.roll .die{animation:shake .55s ease-out}
 @keyframes shake{0%{transform:rotate(0) translateY(0)}30%{transform:rotate(-25deg) translateY(-14px)}60%{transform:rotate(18deg) translateY(4px)}100%{transform:none}}
 .cardpop{background:#fff;color:#1c1438;border-radius:14px;padding:1.2cqi 2cqi;max-width:44cqi;font-weight:800;font-size:max(13px,1.8cqi)}
@@ -140,7 +152,12 @@ input:focus{border-color:var(--sup);outline:none}
 .cardpop{animation:cardIn .6s cubic-bezier(.2,.8,.3,1)}
 @keyframes cardIn{0%{opacity:0;transform:perspective(600px) rotateY(90deg) scale(.7)}60%{transform:perspective(600px) rotateY(-8deg) scale(1.03)}100%{opacity:1;transform:none}}
 .center .acts{animation:evIn .35s ease-out}
-.t.owned{background:color-mix(in srgb,var(--own) 22%,var(--tile))}
+.t.owned{background:color-mix(in srgb,var(--own) 34%,var(--tile));box-shadow:inset 0 0 0 .45cqi var(--own),0 0 1.4cqi color-mix(in srgb,var(--own) 55%,transparent)}
+.t.owned .bd b{text-shadow:0 1px 2px #000c}
+.ob{position:absolute;right:.15cqi;top:.15cqi;width:2.7cqi;height:2.7cqi;z-index:3;min-width:14px;min-height:14px;pointer-events:none;filter:drop-shadow(0 0 .25cqi var(--own)) drop-shadow(0 .2cqi .3cqi #000a);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.ob svg{width:100%;height:100%;display:block;overflow:visible}
+.t.mort .ob{opacity:.5}
+.t.bottom .ob{top:auto;bottom:.15cqi}.t.left .ob{right:auto;left:.15cqi}
 .t.flash{animation:tflash 1.3s ease-out;z-index:2}
 @keyframes tflash{0%{transform:scale(1)}20%{transform:scale(1.14);box-shadow:inset 0 0 0 .35cqi var(--own),0 0 3cqi 1cqi var(--own)}100%{transform:scale(1)}}
 .t.land{animation:tland .5s ease-out}
@@ -261,6 +278,7 @@ dialog::backdrop{background:#0009}
 <dialog id="dTile"><div class="dh"><h2 id="dtName" style="font-size:24px"></h2><button class="alt sm" data-close>Close</button></div><div class="db" id="dtBody"></div></dialog>
 <dialog id="dTrade"><div class="dh"><h2 style="font-size:24px">Propose a trade</h2><button class="alt sm" data-close>Close</button></div><div class="db" id="dtrBody"></div></dialog>
 <dialog id="dConfirm"><div class="dh"><h2 id="dcTitle" style="font-size:22px"></h2></div><div class="db"><p id="dcText" style="margin:0"></p><div class="row"><button id="dcYes" class="hot">Yes</button><button class="alt" data-close>Cancel</button></div></div></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="dieFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e0f5"/></linearGradient></defs></svg>
 <div id="toast" hidden role="status"></div>
 <div id="status" class="status" hidden></div>
 
@@ -365,6 +383,17 @@ async function loadRooms() {
 $('#hRooms').onclick = (e) => { const c = e.target.closest('[data-code]')?.dataset.code; if (c) location.hash = c; };
 
 // ---------- board ----------
+const FLAG = {
+  br: '<rect width="30" height="10" fill="#ce1126"/><rect y="10" width="30" height="10" fill="#fff"/><rect y="20" width="30" height="10" fill="#111"/><circle cx="15" cy="15" r="2.6" fill="#c09300"/>',
+  lb: '<rect width="10" height="30" fill="#006847"/><rect x="10" width="10" height="30" fill="#fff"/><rect x="20" width="10" height="30" fill="#ce1126"/><circle cx="15" cy="15" r="2.8" fill="#8c5a2b"/>',
+  pk: '<rect width="30" height="30" fill="#c60b1e"/><rect y="8" width="30" height="14" fill="#ffc400"/><rect x="7" y="12" width="3" height="6" fill="#ad1519"/>',
+  or: '<rect width="30" height="30" fill="#012169"/><path d="M0 0l15 15M15 0L0 15" stroke="#fff" stroke-width="3"/><path d="M7.5 0v15M0 7.5h15" stroke="#fff" stroke-width="4"/><path d="M7.5 0v15M0 7.5h15" stroke="#c8102e" stroke-width="2"/><circle cx="8" cy="23" r="2.4" fill="#fff"/><circle cx="22" cy="10" r="1.4" fill="#fff"/><circle cx="25" cy="17" r="1.4" fill="#fff"/><circle cx="21" cy="24" r="1.6" fill="#fff"/><circle cx="18" cy="16" r="1.2" fill="#fff"/>',
+  rd: '<rect width="30" height="30" fill="#009c3b"/><path d="M15 4 28 15 15 26 2 15z" fill="#ffdf00"/><circle cx="15" cy="15" r="6" fill="#002776"/><path d="M9.3 13.5q6-2 11.6 2.2" stroke="#fff" stroke-width="1.4" fill="none"/>',
+  ye: '<rect width="10" height="30" fill="#002395"/><rect x="10" width="10" height="30" fill="#fff"/><rect x="20" width="10" height="30" fill="#ed2939"/>',
+  gr: '<rect width="30" height="30" fill="#fff"/><circle cx="15" cy="15" r="7" fill="#bc002d"/>',
+  db: '<rect width="30" height="30" fill="#fff"/>' + [0, 2, 4, 6, 8, 10, 12].map((k) => `<rect y="${k * 2.31}" width="30" height="2.31" fill="#b22234"/>`).join('') + '<rect width="14" height="16.2" fill="#3c3b6e"/><g fill="#fff"><circle cx="3" cy="3" r=".9"/><circle cx="7" cy="3" r=".9"/><circle cx="11" cy="3" r=".9"/><circle cx="5" cy="6.5" r=".9"/><circle cx="9" cy="6.5" r=".9"/><circle cx="3" cy="10" r=".9"/><circle cx="7" cy="10" r=".9"/><circle cx="11" cy="10" r=".9"/><circle cx="5" cy="13.5" r=".9"/><circle cx="9" cy="13.5" r=".9"/></g>',
+};
+const flagSVG = (g) => `<svg viewBox="0 0 30 30" aria-hidden="true">${FLAG[g]}</svg>`;
 const ICON = {
   air: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>',
   util0: '<svg viewBox="0 0 24 24" fill="#ffd166"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
@@ -387,23 +416,24 @@ const board = $('#board'), tileEls = [];
 T.forEach((t, i) => {
   const [r, c, side] = gpos(i);
   const el = document.createElement('button');
-  el.className = 't ' + side + (OWN(t) ? '' : ' spec');
+  el.className = 't ' + side + (OWN(t) ? '' : ' spec') + (t.t === 'p' ? ' prop' : '');
+  if (t.t === 'p') el.style.setProperty('--g', GRP[t.g].c);
   el.style.gridArea = `${r}/${c}`;
   el.setAttribute('aria-label', t.n);
   let band = '', body = '';
   if (side === 'corner') body = ICON[t.t] + `<b>${esc(t.n)}</b><small class="pr" data-k="pot"></small>`;
-  else if (t.t === 'p') { band = `<div class="band" style="--g:${GRP[t.g].c}"><span class="hs"></span></div>`; body = `<div class="bd"><b>${esc(t.n)}</b><small class="pr">$${t.p}</small></div>`; }
-  else if (t.t === 'air') { band = `<div class="band" style="--g:#4a4380"></div>`; body = `<div class="bd">${ICON.air}<b>${esc(t.n)}</b><small class="pr">$${t.p}</small></div>`; }
-  else if (t.t === 'util') { band = `<div class="band" style="--g:#4a4380"></div>`; body = `<div class="bd">${ICON[i === 12 ? 'util0' : 'util1']}<b>${esc(t.n)}</b><small class="pr">$${t.p}</small></div>`; }
-  else body = `<div class="bd">${ICON[t.t]}<b>${esc(t.n)}</b>${t.a ? `<small class="pr">$${t.a}</small>` : ''}</div>`;
-  el.innerHTML = band + body;
+  else if (t.t === 'p') { body = `<div class="bd"><small class="pr">$${t.p}</small><b>${esc(t.n)}</b><span class="hs"></span></div>`; band = `<span class="flag" title="${esc(GRP[t.g].n)}">${flagSVG(t.g)}</span>`; }
+  else if (t.t === 'air') body = `<div class="bd"><small class="pr">$${t.p}</small><b>${esc(t.n)}</b>${ICON.air}</div>`;
+  else if (t.t === 'util') body = `<div class="bd"><small class="pr">$${t.p}</small><b>${esc(t.n)}</b>${ICON[i === 12 ? 'util0' : 'util1']}</div>`;
+  else body = `<div class="bd">${t.a ? `<small class="pr">$${t.a}</small>` : ''}<b>${esc(t.n)}</b>${ICON[t.t]}</div>`;
+  el.innerHTML = body + band;
   el.onclick = () => openTile(i);
   board.insertBefore(el, $('#center'));
   tileEls.push(el);
 });
 function dieHTML(n) {
   const P = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]] }[n] || [];
-  return `<svg class="die" viewBox="0 0 100 100" role="img" aria-label="Die showing ${n}"><rect x="2" y="2" width="96" height="96" rx="22" fill="#fff"/>${P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#1c1438"/>`).join('')}</svg>`;
+  return `<svg class="die" viewBox="0 0 100 100" role="img" aria-label="Die showing ${n}"><rect x="2" y="6" width="96" height="92" rx="22" fill="#c9c3e6"/><rect x="2" y="2" width="96" height="90" rx="22" fill="url(#dieFace)"/><rect x="8" y="6" width="84" height="40" rx="18" fill="#fff" opacity=".55"/>${P.map(([x, y]) => `<circle cx="${x}" cy="${y * .92 + 2}" r="9" fill="#1c1438"/><circle cx="${x - 2.5}" cy="${y * .92 - .5}" r="2.6" fill="#fff" opacity=".35"/>`).join('')}</svg>`;
 }
 
 // ---------- sound ----------
@@ -663,6 +693,12 @@ function updateTiles() {
       const o = pr && S.players.find((p) => p.id === pr.o);
       el.classList.toggle('owned', !!o); el.classList.toggle('mort', !!pr?.m);
       if (o) el.style.setProperty('--own', o.color);
+      let ob = el.querySelector('.ob');
+      if (o) {
+        const sig = o.id + o.color + JSON.stringify(o.av || {});
+        if (!ob) { ob = document.createElement('span'); ob.className = 'ob'; el.append(ob); }
+        if (ob.dataset.sig !== sig) { ob.innerHTML = avatarSVG(o.color, o.av); ob.dataset.sig = sig; }
+      } else ob?.remove();
       const hs = el.querySelector('.hs');
       const want = !pr?.h ? '' : pr.h === 5 ? '<i class="ho"></i>' : '<i></i>'.repeat(pr.h);
       if (hs && hs.innerHTML !== want) hs.innerHTML = want;
