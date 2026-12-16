@@ -117,7 +117,7 @@ input:focus{border-color:var(--sup);outline:none}
 @keyframes shake{0%{transform:rotate(0) translateY(0)}30%{transform:rotate(-25deg) translateY(-14px)}60%{transform:rotate(18deg) translateY(4px)}100%{transform:none}}
 .cardpop{background:#fff;color:#1c1438;border-radius:14px;padding:1.2cqi 2cqi;max-width:44cqi;font-weight:800;font-size:max(13px,1.8cqi)}
 .cardpop small{display:block;color:#7c6cff;font:600 max(11px,1.5cqi) Fredoka,Nunito,system-ui,sans-serif}
-.toks{position:absolute;inset:0;pointer-events:none}
+.toks{position:absolute;inset:0;pointer-events:none;z-index:6}
 .tok{position:absolute;width:5.2cqi;height:5.2cqi;min-width:20px;min-height:20px;transform:translate(-50%,-62%);filter:drop-shadow(0 .5cqi .6cqi #000a);transition:left var(--td,.22s) cubic-bezier(.33,.8,.4,1),top var(--td,.22s) cubic-bezier(.33,.8,.4,1);z-index:1}
 .tok::after{content:"";position:absolute;left:18%;right:18%;bottom:-8%;height:14%;border-radius:50%;background:#0008;filter:blur(1px);z-index:-1;transition:transform .2s}
 .tok.hop svg,.tok.dance.hop svg{animation:hop var(--hd,.22s) cubic-bezier(.3,.7,.4,1)}
@@ -142,13 +142,13 @@ input:focus{border-color:var(--sup);outline:none}
 @keyframes floatup{0%{opacity:0;transform:translate(-50%,-40%) scale(.5)}12%{opacity:1;transform:translate(-50%,-120%) scale(1.2)}22%{transform:translate(-50%,-125%) scale(1)}100%{opacity:0;transform:translate(-50%,-330%)}}
 .burst{position:absolute;width:1.2cqi;height:1.2cqi;border-radius:2px;pointer-events:none;z-index:5;animation:burst .9s cubic-bezier(.2,.8,.3,1) forwards}
 @keyframes burst{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r));opacity:0}}
-.ups{position:absolute;inset:0;pointer-events:none;z-index:4}
+.ups{position:absolute;inset:0;pointer-events:none;z-index:5}
 .upb{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;min-height:0;height:auto;padding:.35cqi .8cqi .35cqi .5cqi;border-radius:99px;background:var(--gold);color:#241a00;font:700 max(10px,1.35cqi) Fredoka,Nunito,system-ui,sans-serif;display:flex;align-items:center;gap:.25cqi;box-shadow:0 .3cqi 0 #b8860b,0 .6cqi 1.2cqi #000a;animation:pulse 1.5s ease-in-out infinite;border:.2cqi solid #fff6}
 .upb svg{width:1.7cqi;height:1.7cqi;min-width:10px;min-height:10px}
 .upb.off{background:#4a4280;color:#d8d2ff;box-shadow:0 .5cqi 1cqi #0008;animation:none;opacity:.85}
 .upb:disabled{cursor:not-allowed}
 @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-58%) scale(1.1)}}
-.banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;pointer-events:none;display:flex;align-items:center;gap:1.4cqi;padding:1.4cqi 3cqi 1.4cqi 1.6cqi;border-radius:99px;background:linear-gradient(135deg,var(--acc),#ff8a5c);color:#fff;font:700 max(20px,3.6cqi) Fredoka,Nunito,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1cqi 4cqi #000c;animation:bannerIn 1.9s cubic-bezier(.2,.8,.3,1) forwards}
+.banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;display:flex;align-items:center;gap:1.4cqi;padding:1.4cqi 3cqi 1.4cqi 1.6cqi;border-radius:99px;background:linear-gradient(135deg,var(--acc),#ff8a5c);color:#fff;font:700 max(20px,3.6cqi) Fredoka,Nunito,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1cqi 4cqi #000c;animation:bannerIn 1.9s cubic-bezier(.2,.8,.3,1) forwards}
 .banner.alt{background:linear-gradient(135deg,var(--sup),#a58bff)}.banner.bad{background:linear-gradient(135deg,#3a2f63,#1e1738);border:.3cqi solid var(--acc)}.banner.good{background:linear-gradient(135deg,#f5b700,#ffd166);color:#241a00}
 .banner .av{width:max(34px,6cqi);height:max(34px,6cqi)}
 @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(1deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.9)}}
@@ -286,6 +286,12 @@ dialog::backdrop{background:#0009}
 
 <dialog id="dTile"><div class="dh"><h2 id="dtName" style="font-size:24px"></h2><button class="alt sm" data-close>Close</button></div><div class="db" id="dtBody"></div></dialog>
 <dialog id="dTrade"><div class="dh"><h2 style="font-size:24px">Propose a trade</h2><button class="alt sm" data-close>Close</button></div><div class="db" id="dtrBody"></div></dialog>
+<dialog id="dCash"><div class="dh"><h2 id="dmTitle" style="font-size:22px">Edit money</h2><button class="alt sm" data-close>Close</button></div><div class="db">
+  <label class="mute" for="dmIn">New amount</label>
+  <input id="dmIn" type="number" inputmode="numeric" step="50">
+  <div class="row" id="dmQuick"><button class="sm alt" data-d="-500">-500</button><button class="sm alt" data-d="-100">-100</button><button class="sm alt" data-d="100">+100</button><button class="sm alt" data-d="500">+500</button><button class="sm alt" data-d="1000">+1000</button></div>
+  <p class="mute" style="margin:0;font-size:14px">Everyone sees the change in the game log.</p>
+  <div class="row"><button class="gold" id="dmSave">Save</button></div></div></dialog>
 <dialog id="dConfirm"><div class="dh"><h2 id="dcTitle" style="font-size:22px"></h2></div><div class="db"><p id="dcText" style="margin:0"></p><div class="row"><button id="dcYes" class="hot">Yes</button><button class="alt" data-close>Cancel</button></div></div></dialog>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="dieFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e0f5"/></linearGradient></defs></svg>
 <div id="toast" hidden role="status"></div>
@@ -314,14 +320,17 @@ async function api(path, body) {
     return { status: r.status, ...j };
   } catch { return { status: 0, error: 'Cannot reach the server. Check your connection.' }; }
 }
+const setHTML = (el, html) => { if (el.__html !== html) { el.innerHTML = html; el.__html = html; } };
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3200); }
 function status(m) { const s = $('#status'); s.textContent = m || ''; s.hidden = !m; }
 function accept(j) {
   if (j.now) OFF = j.now - Date.now();
   if (j.state && j.rev >= REV) { const first = !S; S = j.state; REV = j.rev; YOU = j.you; render(first); }
 }
-async function act(type, a = {}) {
-  if (busy || !code) return; busy = true; renderCenter();
+let actQ = Promise.resolve();
+function act(type, a = {}) { const run = actQ.then(() => doAct(type, a)); actQ = run.catch(() => {}); return run; }
+async function doAct(type, a = {}) {
+  if (!code) return; busy = true; renderCenter();
   const j = await api('g/' + code, { key: KEY, type, a });
   busy = false;
   if (j.error) toast(j.error);
@@ -606,13 +615,13 @@ const LOCKICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true
 const UPICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 4 12h5v9h6v-9h5z"/></svg>';
 function renderUps() {
   const L = $('#ups'), m = me();
-  if (!S || S.phase !== 'playing' || !m || m.out || Date.now() < animUntil) { L.innerHTML = ''; return; }
-  L.innerHTML = T.map((t, i) => {
+  if (!S || S.phase !== 'playing' || !m || m.out || Date.now() < animUntil) { setHTML(L, ''); return; }
+  setHTML(L, T.map((t, i) => {
     const pr = S.props[i];
     if (t.t !== 'p' || pr?.o !== YOU || !ownsGroup(S, YOU, t.g) || pr.h >= 5) return '';
     const err = buildCheck(S, YOU, i), [x, y] = tileCenter(i), cost = GRP[t.g].h;
     return `<button class="upb ${err ? 'off' : ''}" style="left:${x}px;top:${y}px" data-up="${i}" ${err || busy ? 'disabled' : ''} title="${esc(err || `Upgrade ${t.n}: ${pr.h === 4 ? 'build a hotel' : 'add a house'} for $${cost}`)}" aria-label="Upgrade ${esc(t.n)} for $${cost}${err ? ': ' + esc(err) : ''}">${UPICON}<span>$${cost}</span></button>`;
-  }).join('');
+  }).join(''));
 }
 $('#ups').onclick = (e) => { const i = e.target.closest('[data-up]')?.dataset.up; if (i != null) act('build', { tile: +i }); };
 
@@ -782,7 +791,7 @@ function renderCenter() {
     }
     }
   }
-  box.innerHTML = h;
+  setHTML(box, h);
   const cav = $('#cAv'); if (cav) renderEditor(cav, true);
   tickAuction();
 }
@@ -853,18 +862,20 @@ $('#jName').onkeydown = (e) => { if (e.key === 'Enter') $('#jBtn').click(); };
 function renderPlayers() {
   const cur = S.turn && S.players[S.turn.i];
   $('#plTitle').textContent = `Players ${S.players.length}/${S.settings.max}`;
-  $('#players').innerHTML = S.players.map((p) => {
+  setHTML($('#players'), S.players.map((p) => {
     const nprops = Object.values(S.props).filter((x) => x.o === p.id).length;
     const tags = [p.id === S.host ? 'host' : '', p.bot ? 'bot' : '', p.id === YOU ? 'you' : '', p.jail ? 'in prison' : '', p.cards ? `${p.cards} free pass` : '', S.phase !== 'lobby' && !p.out ? `${nprops} ${nprops === 1 ? 'property' : 'properties'}` : '', p.out ? 'bankrupt' : ''].filter(Boolean).join(' · ');
     const btns = [];
     if (S.phase === 'playing' && me() && !me().out && p.id !== YOU && !p.out) btns.push(`<button class="sm alt" data-trade="${esc(p.id)}">Trade</button>`);
+    if (S.host === YOU && S.phase === 'playing' && !p.out) btns.push(`<button class="sm alt" data-cash="${esc(p.id)}">Edit money</button>`);
     if (S.host === YOU && p.id !== YOU && !p.out && S.phase !== 'ended') btns.push(`<button class="sm alt" data-kick="${esc(p.id)}">Remove</button>`);
     return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}" data-pid="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av)}</span>
       <div><div class="nm">${esc(p.name)}</div><div class="tags">${esc(tags)}</div></div><div class="cash">${S.phase === 'lobby' ? '' : (p.cash < 0 ? '-$' + -p.cash : '$' + p.cash)}</div>${btns.length ? `<div class="pb">${btns.join('')}</div>` : ''}</div>`;
-  }).join('');
+  }).join(''));
 }
 $('#players').onclick = (e) => {
   const t = e.target.closest('[data-trade]')?.dataset.trade; if (t) return openTrade(t);
+  const c = e.target.closest('[data-cash]')?.dataset.cash; if (c) return openCash(c);
   const k = e.target.closest('[data-kick]')?.dataset.kick;
   if (k) confirmBox(`Remove ${pname(k)}?`, S.phase === 'playing' ? 'Their properties go back to the bank.' : 'They can join again with the link.', () => act('kick', { pid: k }));
 };
@@ -881,7 +892,7 @@ function renderSettings() {
   const box = (k, label) => `<label><span>${label}</span><input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''} ${dis}></label>`;
   $('#settings').innerHTML = `
     <label><span>Maximum players</span><select data-s="max" ${dis}>${[2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => n >= S.players.length).map((n) => `<option ${n === s.max ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <label><span>Starting cash</span><select data-s="cash" ${dis}>${CASH_OPTS.map((n) => `<option value="${n}" ${n === s.cash ? 'selected' : ''}>$${n}</option>`).join('')}</select></label>
+    <label><span>Starting cash ($)</span><input type="number" data-s="cash" value="${s.cash}" min="100" max="1000000" step="100" style="width:120px;min-height:36px" ${dis}></label>
     ${box('doubleSet', 'Double rent on a full country')}${box('vacation', 'Taxes and fines go to Vacation')}${box('auction', 'Auction unbought property')}
     ${box('noPrisonRent', 'No rent collected while in prison')}${box('mortgage', 'Allow mortgages')}${box('evenBuild', 'Build evenly')}
     ${box('randomOrder', 'Random turn order')}${box('pub', 'List in open rooms')}
@@ -900,15 +911,19 @@ function sideText(side) {
 function renderTrades() {
   const mine = S.phase === 'playing' ? S.trades.filter((t) => t.from === YOU || t.to === YOU) : [];
   $('#trCard').hidden = !mine.length;
-  $('#trades').innerHTML = mine.map((t) => {
+  setHTML($('#trades'), mine.map((t) => {
     const inc = t.to === YOU;
     return `<div class="trade"><div><b>${inc ? esc(pname(t.from)) + ' offers you' : 'You offer ' + esc(pname(t.to))}</b></div>
       <div>${inc ? 'You get' : 'They get'}: ${esc(sideText(t.give))}</div><div>${inc ? 'You give' : 'You get'}: ${esc(sideText(t.get))}</div>
       <div class="row">${inc ? `<button class="sm gold" data-acc="${esc(t.id)}">Accept</button><button class="sm alt" data-dec="${esc(t.id)}">Decline</button>` : `<button class="sm alt" data-dec="${esc(t.id)}">Withdraw</button>`}</div></div>`;
-  }).join('');
+  }).join(''));
 }
 $('#trades').onclick = (e) => {
-  const a = e.target.closest('[data-acc]')?.dataset.acc; if (a) return act('tAccept', { id: a });
+  const a = e.target.closest('[data-acc]')?.dataset.acc;
+  if (a) {
+    const tr = S.trades.find((x) => x.id === a);
+    return act('tAccept', { id: a }).then(() => { if (tr && !S.trades.some((x) => x.id === a) && S.log.at(-1)?.m.includes('accepted')) { toast(`Trade done: you got ${sideText(tr.give)}`); snd('coin'); } });
+  }
   const d = e.target.closest('[data-dec]')?.dataset.dec; if (d) act('tDecline', { id: d });
 };
 
@@ -938,7 +953,7 @@ function renderMine() {
   }
   const other = mineIdx(T.map((_, i) => i).filter((i) => T[i].t === 'air' || T[i].t === 'util'));
   if (other.length) h += `<div class="grp" style="--g:#4a4380"><h4>Airports &amp; utilities<small>${other.length} owned</small></h4>${other.map((i) => `<div class="city"><button class="nmb" data-tile="${i}">${esc(T[i].n)}${S.props[i].m ? ' <small class="mute">(mortgaged)</small>' : ''}</button><span class="cb"><small class="mute">rent $${T[i].t === 'air' ? rent(S, i) : '—'}</small></span></div>`).join('')}</div>`;
-  $('#mine').innerHTML = h || '<p class="mute" style="margin:0">Nothing yet. Land on a city and buy it. Own a whole country to unlock upgrades.</p>';
+  setHTML($('#mine'), h || '<p class="mute" style="margin:0">Nothing yet. Land on a city and buy it. Own a whole country to unlock upgrades.</p>');
 }
 $('#mine').onclick = (e) => {
   const b = e.target.closest('[data-b]')?.dataset.b; if (b != null) return act('build', { tile: +b });
@@ -979,6 +994,22 @@ function confirmBox(title, text, yes) {
   $('#dcYes').onclick = () => { $('#dConfirm').close(); yes(); };
   $('#dConfirm').showModal();
 }
+let cashFor = null;
+function openCash(pid) {
+  const p = S.players.find((x) => x.id === pid); if (!p) return;
+  cashFor = pid;
+  $('#dmTitle').textContent = `Edit ${p.name}'s money`;
+  $('#dmIn').value = p.cash;
+  $('#dCash').showModal(); $('#dmIn').select();
+}
+$('#dmQuick').onclick = (e) => { const d = e.target.closest('[data-d]')?.dataset.d; if (d) $('#dmIn').value = (Math.round(+$('#dmIn').value) || 0) + +d; };
+$('#dmSave').onclick = async () => {
+  const v = Math.round(+$('#dmIn').value);
+  if (!Number.isFinite(v)) return toast('Type a number');
+  await act('setCash', { pid: cashFor, cash: v });
+  $('#dCash').close();
+};
+$('#dmIn').onkeydown = (e) => { if (e.key === 'Enter') $('#dmSave').click(); };
 let openTileIdx = null;
 function openTile(i) {
   openTileIdx = i;

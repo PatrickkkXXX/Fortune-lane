@@ -391,7 +391,7 @@ export function apply(S, pid, type, a, ctx) {
         if (!host) fail('Only the host can change settings');
         const s = S.settings;
         if ('max' in a) s.max = int(a.max, Math.max(2, S.players.length), 10);
-        if ('cash' in a && CASH_OPTS.includes(+a.cash)) s.cash = +a.cash;
+        if ('cash' in a) s.cash = int(a.cash, 100, 1000000);
         for (const k of ['doubleSet', 'vacation', 'auction', 'noPrisonRent', 'mortgage', 'evenBuild', 'randomOrder', 'pub']) if (k in a) s[k] = !!a[k];
         return;
       }
@@ -577,6 +577,16 @@ export function apply(S, pid, type, a, ctx) {
       if (!tr || (tr.to !== pid && tr.from !== pid)) fail('That offer is gone');
       S.trades = S.trades.filter((x) => x !== tr);
       log(S, tr.from === pid ? `${me.name} withdrew a trade offer` : `${me.name} declined a trade offer`, pid);
+      return;
+    }
+    case 'setCash': {
+      if (!host) fail('Only the host can edit money');
+      const v = pl(S, a.pid);
+      if (!v || v.out) fail('That player is not in the game');
+      const c = int(a.cash, -1000000, 10000000);
+      if (c === v.cash) return;
+      log(S, `${me.name} (host) set ${v.name}'s money to $${c} (${c > v.cash ? '+' : '-'}$${Math.abs(c - v.cash)})`, pid);
+      v.cash = c;
       return;
     }
     case 'bankrupt': { bankrupt(S, me, 'declared bankruptcy'); return; }
