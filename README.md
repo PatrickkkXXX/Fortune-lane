@@ -44,6 +44,8 @@ No one else around? As host, press **+ Add bot** in the lobby. Bots roll, buy, b
 
 **Turn timer:** each turn has 60 seconds by default (host can change it or turn it off). If you don't move in time, your turn ends.
 
+**Loans:** press **Loan** next to a player (or **Borrow from a player** in the debt panel) to ask them for money. If they lend it, you get the cash now and owe it back plus 10%. Repay any time from the Loans panel. Careful: while you owe them, the lender can press **Eliminate** and knock you out of the game with a K.O. animation, and all your cities go back to the bank for anyone to buy.
+
 **More:** quick reactions (speech bubbles over your character), a crown on the richest player by net worth, the host can edit anyone's money, and a trade pop-up when someone sends you an offer.
 
 Use the **Sound on/off** button next to the room code to mute the game.

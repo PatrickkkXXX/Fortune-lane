@@ -69,6 +69,8 @@ export const CASH_OPTS = [1000, 1500, 2000, 2500, 3000];
 export const TIMER_OPTS = [0, 30, 60, 90, 120];
 export const EMOTES = ['Nice!', 'Noooo!', 'Pay up!', 'GG', 'Hurry up!', 'So lucky!', 'Ouch', 'Thanks!', 'Haha', 'Deal?'];
 export const BOT_NAMES = ['Botty', 'Robo Rita', 'Chip', 'Pixel', 'Gizmo', 'Bolt', 'Nova', 'Sprocket', 'Ziggy'];
+export const LOAN_RATE = 0.1, LOAN_MAX = 5000;
+export const loanOwed = (amt) => Math.ceil((amt * 110) / 100); // amount + 10%, no float rounding slips
 export const AUCTION_MS = 10000, BID_MS = 6000, BAIL = 50, START_PAY = 200;
 
 export class GameError extends Error {}
@@ -300,6 +302,8 @@ function bankrupt(S, p, why) {
   p.out = true; p.cash = 0; p.cards = 0; p.jail = 0;
   for (const k of Object.keys(S.props)) if (S.props[k].o === p.id) delete S.props[k];
   S.trades = S.trades.filter((t) => t.from !== p.id && t.to !== p.id);
+  S.loans = (S.loans || []).filter((l) => l.lender !== p.id && l.borrower !== p.id);
+  S.loanReqs = (S.loanReqs || []).filter((l) => l.by !== p.id && l.to !== p.id);
   if (S.auction && S.auction.by === p.id) { S.auction.by = null; S.auction.bid = 0; }
   log(S, `${p.name} ${why || 'went bankrupt'}`, p.id);
   checkWinner(S);
@@ -438,7 +442,7 @@ export function apply(S, pid, type, a, ctx) {
         if (S.settings.randomOrder) {
           for (let i = S.players.length - 1; i > 0; i--) { const j = Math.floor(ctx.rnd() * (i + 1)); [S.players[i], S.players[j]] = [S.players[j], S.players[i]]; }
         }
-        Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], auction: null, winner: null });
+        Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], loans: [], loanReqs: [], ko: null, auction: null, winner: null });
         S.turn = { i: 0, stage: 'roll', dbl: 0, again: false, dice: [3, 4], tile: null, roll: 0, card: null, n: 1 };
         S.botAt = ctx.now + 2500;
         S.turnAt = ctx.now;
@@ -622,6 +626,53 @@ export function apply(S, pid, type, a, ctx) {
       log(S, me.cash >= 0 ? `${me.name} sold and mortgaged their way out of debt` : `${me.name} sold everything they could and still owes $${-me.cash}`, pid);
       return;
     }
+    // ---- loans between players ----
+    case 'loanAsk': {
+      const lender = pl(S, a.to);
+      if (!lender || lender.out || lender === me) fail('Pick another player to borrow from');
+      const amt = int(a.amt, 1, LOAN_MAX);
+      if (!amt) fail('Type an amount');
+      S.loanReqs ||= [];
+      if (S.loanReqs.some((r) => r.by === pid && r.to === lender.id)) fail(`You already asked ${lender.name}, wait for their answer`);
+      S.loanReqs.push({ id: Math.floor(ctx.rnd() * 1e9).toString(36), by: pid, to: lender.id, amt, t: ctx.now });
+      log(S, `${me.name} asked ${lender.name} for a $${amt} loan`, pid);
+      return;
+    }
+    case 'loanAccept': case 'loanDecline': {
+      const r = (S.loanReqs || []).find((x) => x.id === a.id);
+      if (!r || (r.to !== pid && !(type === 'loanDecline' && r.by === pid))) fail('That loan request is gone');
+      S.loanReqs = S.loanReqs.filter((x) => x !== r);
+      const borrower = pl(S, r.by);
+      if (type === 'loanDecline') { log(S, r.by === pid ? `${me.name} withdrew a loan request` : `${me.name} turned down ${borrower?.name}'s loan request`, pid); return; }
+      if (!borrower || borrower.out) fail('That player is out of the game');
+      if (me.cash < r.amt) fail(`You only have $${me.cash}`);
+      me.cash -= r.amt; borrower.cash += r.amt;
+      S.loans ||= [];
+      const ex = S.loans.find((l) => l.lender === pid && l.borrower === borrower.id);
+      if (ex) ex.owed += loanOwed(r.amt); else S.loans.push({ id: r.id, lender: pid, borrower: borrower.id, owed: loanOwed(r.amt) });
+      log(S, `${me.name} lent $${r.amt} to ${borrower.name}, who now owes them $${(ex || S.loans.at(-1)).owed}`, pid);
+      return;
+    }
+    case 'loanRepay': {
+      const l = (S.loans || []).find((x) => x.id === a.id);
+      if (!l || l.borrower !== pid) fail('That loan is gone');
+      const lender = pl(S, l.lender);
+      const pay = Math.min(int(a.amt ?? l.owed, 1, 1e7), l.owed, me.cash);
+      if (pay <= 0) fail('You have no cash to repay with');
+      me.cash -= pay; if (lender) lender.cash += pay; l.owed -= pay;
+      if (l.owed <= 0) { S.loans = S.loans.filter((x) => x !== l); log(S, `${me.name} paid off their loan to ${lender?.name}`, pid); }
+      else log(S, `${me.name} repaid $${pay} to ${lender?.name} ($${l.owed} still owed)`, pid);
+      return;
+    }
+    case 'eliminate': {
+      const l = (S.loans || []).find((x) => x.id === a.id);
+      if (!l || l.lender !== pid) fail('That loan is gone');
+      const v = pl(S, l.borrower);
+      if (!v || v.out) fail('That player is already out');
+      S.ko = { by: pid, victim: v.id, t: ctx.now, n: (S.ko?.n || 0) + 1 };
+      bankrupt(S, v, `was eliminated by ${me.name} over an unpaid $${l.owed} loan. Their cities are up for grabs`);
+      return;
+    }
     case 'bankrupt': { bankrupt(S, me, 'declared bankruptcy'); return; }
     case 'leave': { bankrupt(S, me, 'left the game'); return; }
     case 'kick': {
@@ -669,6 +720,13 @@ export function botTick(S, now, rnd) {
     S.botAt = now + wait;
     return true;
   };
+  // Bots answer loan requests: they lend if they can keep a healthy cushion.
+  for (const r of S.loanReqs || []) {
+    const bot = pl(S, r.to);
+    if (!bot?.bot || bot.out) continue;
+    try { apply(S, bot.id, bot.cash - r.amt >= 500 ? 'loanAccept' : 'loanDecline', { id: r.id }, ctx); } catch (e) { if (!isGameError(e)) throw e; S.loanReqs = S.loanReqs.filter((x) => x !== r); }
+    return true;
+  }
   // Answer trade offers sent to bots.
   for (const tr of S.trades) {
     const bot = pl(S, tr.to);
@@ -730,7 +788,7 @@ export function botTick(S, now, rnd) {
   return false;
 }
 const timedOut = (S, now) => turnSecs(S) > 0 && !S.auction && now - (S.turnAt || now) > turnSecs(S) * 1000;
-export const botDue = (S, now) => S.phase === 'playing' && (S.trades.some((t) => pl(S, t.to)?.bot) || (!S.players[S.turn.i]?.bot && timedOut(S, now)) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
+export const botDue = (S, now) => S.phase === 'playing' && (S.trades.some((t) => pl(S, t.to)?.bot) || (S.loanReqs || []).some((r) => pl(S, r.to)?.bot) || (!S.players[S.turn.i]?.bot && timedOut(S, now)) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
 
 // Strip private fields before sending state to a browser.
 export function publicState(S) {
