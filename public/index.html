@@ -352,7 +352,7 @@ dialog::backdrop{background:#0009}
 
 <script type="module">
 import { avatarSVG, AV_NAMES, randomAv, photoToDataURL } from './avatar.js';
-import { loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
+import { canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -843,9 +843,9 @@ function renderCenter() {
       const own = Object.keys(S.props).map(Number).filter((i) => S.props[i].o === YOU);
       const sells = own.filter((i) => !sellCheck(S, YOU, i)).sort((a, b) => S.props[b].h - S.props[a].h);
       const morts = own.filter((i) => !mortCheck(S, YOU, i)).sort((a, b) => T[a].p - T[b].p);
-      h += `<div class="debt"><b>You're $${-m.cash} in debt</b><small>${sells.length || morts.length ? 'Downgrade houses or mortgage cities to get back above $0' : 'Nothing left to sell or mortgage. Ask a friend for a gift, or declare bankruptcy'}${cur === m ? ' before you can roll or end your turn' : ''}.</small>
+      h += `<div class="debt"><b>You're $${-m.cash} in debt</b><small>${sells.length || morts.length ? 'Downgrade houses or mortgage cities to get back above $0' : 'Nothing left to sell or mortgage. Borrow from a player, ask for a gift, or declare bankruptcy'}${cur === m ? ' before you can roll or end your turn' : ''}.</small>
         <div class="dlist">${sells.slice(0, 5).map((i) => `<button class="sm red" data-dbt="sell" data-t="${i}" ${busy ? 'disabled' : ''}>▼ ${esc(T[i].n)} +$${GRP[T[i].g].h / 2}</button>`).join('')}${morts.slice(0, 4).map((i) => `<button class="sm alt" data-dbt="mort" data-t="${i}" ${busy ? 'disabled' : ''}>Mortgage ${esc(T[i].n)} +$${T[i].p / 2}</button>`).join('')}</div>
-        <div class="acts">${sells.length || morts.length ? `<button class="gold" data-a="raise" ${busy ? 'disabled' : ''}>Fix my debt</button>` : ''}${S.players.some((p) => !p.out && p.id !== YOU) ? '<button class="alt" data-a="borrow">Borrow from a player</button>' : ''}<button class="alt" data-a="bankrupt">Declare bankruptcy</button></div></div>`;
+        <div class="acts">${sells.length || morts.length ? `<button class="gold" data-a="raise" ${busy ? 'disabled' : ''}>Fix my debt</button>` : ''}${canBorrow(S, YOU) && S.players.some((p) => !p.out && p.id !== YOU) ? '<button class="alt" data-a="borrow">Borrow from a player</button>' : ''}<button class="alt" data-a="bankrupt">Declare bankruptcy</button></div></div>`;
     }
     if (S.auction) {
       const A = S.auction, t = T[A.tile];
@@ -963,7 +963,7 @@ function renderPlayers() {
     const nprops = Object.values(S.props).filter((x) => x.o === p.id).length;
     const tags = [p.id === S.host ? 'host' : '', p.bot ? 'bot' : '', p.id === YOU ? 'you' : '', S.phase === 'playing' && !p.out ? `worth $${worth(p)}` : '', p.cash < 0 && S.phase === 'playing' ? 'in debt' : '', ...(S.loans || []).filter((l) => l.borrower === p.id).map((l) => `owes $${l.owed} to ${pname(l.lender)}`), p.jail ? 'in prison' : '', p.cards ? `${p.cards} free pass` : '', S.phase !== 'lobby' && !p.out ? `${nprops} ${nprops === 1 ? 'property' : 'properties'}` : '', p.out ? 'bankrupt' : ''].filter(Boolean).join(' · ');
     const btns = [];
-    if (S.phase === 'playing' && me() && !me().out && p.id !== YOU && !p.out) btns.push(`<button class="sm alt" data-trade="${esc(p.id)}">Trade</button><button class="sm alt" data-loan="${esc(p.id)}">Loan</button>`);
+    if (S.phase === 'playing' && me() && !me().out && p.id !== YOU && !p.out) btns.push(`<button class="sm alt" data-trade="${esc(p.id)}">Trade</button>${canBorrow(S, YOU) ? `<button class="sm gold" data-loan="${esc(p.id)}">Ask for a loan</button>` : ''}`);
     if (S.host === YOU && S.phase === 'playing' && !p.out) btns.push(`<button class="sm alt" data-cash="${esc(p.id)}">Edit money</button>`);
     if (S.host === YOU && p.id !== YOU && !p.out && S.phase !== 'ended') btns.push(`<button class="sm alt" data-kick="${esc(p.id)}">Remove</button>`);
     return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}" data-pid="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av, undefined, p.cash < 0 && S.phase === 'playing' ? 'cry' : '')}</span>

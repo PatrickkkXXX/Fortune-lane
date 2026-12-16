@@ -70,6 +70,12 @@ export const TIMER_OPTS = [0, 30, 60, 90, 120];
 export const EMOTES = ['Nice!', 'Noooo!', 'Pay up!', 'GG', 'Hurry up!', 'So lucky!', 'Ouch', 'Thanks!', 'Haha', 'Deal?'];
 export const BOT_NAMES = ['Botty', 'Robo Rita', 'Chip', 'Pixel', 'Gizmo', 'Bolt', 'Nova', 'Sprocket', 'Ziggy'];
 export const LOAN_RATE = 0.1, LOAN_MAX = 5000;
+// Loans are a last resort: only when you're in debt and have nothing left to sell or mortgage.
+export function canBorrow(S, pid) {
+  const p = pl(S, pid);
+  if (!p || p.out || p.cash >= 0) return false;
+  return !Object.keys(S.props).some((i) => S.props[i].o === pid && (!sellCheck(S, pid, +i) || !mortCheck(S, pid, +i)));
+}
 export const loanOwed = (amt) => Math.ceil((amt * 110) / 100); // amount + 10%, no float rounding slips
 export const AUCTION_MS = 10000, BID_MS = 6000, BAIL = 50, START_PAY = 200;
 
@@ -630,6 +636,8 @@ export function apply(S, pid, type, a, ctx) {
     case 'loanAsk': {
       const lender = pl(S, a.to);
       if (!lender || lender.out || lender === me) fail('Pick another player to borrow from');
+      if (me.cash >= 0) fail('You can only borrow when you are in debt');
+      if (!canBorrow(S, pid)) fail('Sell your houses and mortgage your cities first. Loans are a last resort');
       const amt = int(a.amt, 1, LOAN_MAX);
       if (!amt) fail('Type an amount');
       S.loanReqs ||= [];
