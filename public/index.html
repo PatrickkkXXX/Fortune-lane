@@ -208,6 +208,13 @@ h3{font-size:19px;margin-bottom:10px}
 .feed .ch b{margin-right:6px}
 .chatf{display:flex;gap:8px;margin-top:10px}
 .props{display:grid;gap:6px}
+.offer{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.offer>div{background:var(--panel2);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
+.offer h3{margin:0;font-size:16px}.offer .get{border:2px solid #5df29a}.offer .give{border:2px solid var(--acc)}
+.chip{display:flex;align-items:center;gap:8px;font-weight:800}.chip .fl{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 2px #fff}.chip .fl svg{width:100%;height:100%;display:block}.chip .sq{width:22px;height:22px;border-radius:6px;background:#4a4380;flex:none}
+.offer .money{font:700 24px Fredoka,Nunito,system-ui,sans-serif;color:var(--gold)}
+#dOffer{animation:offerIn .45s cubic-bezier(.2,.8,.3,1)}
+@keyframes offerIn{0%{opacity:0;transform:translateY(30px) scale(.9)}100%{opacity:1;transform:none}}
 .upgr{display:grid;gap:10px;background:var(--panel2);border-radius:14px;padding:14px;border:2px solid var(--gold)}.upgr.locked{border-color:var(--line)}
 .ulv{display:flex;gap:6px}.ulv span{flex:1;height:12px;border-radius:99px;background:#0007}.ulv span.on{background:#5df29a}.ulv span.hotel.on{background:#ff3355}.ulv span.hotel{flex:1.4}
 .upbig{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;font-size:18px;background:var(--gold);color:#241a00;border-radius:14px;box-shadow:0 4px 0 #b8860b}
@@ -236,6 +243,7 @@ dialog::backdrop{background:#0009}
 .tcols input[type=checkbox]{width:20px;height:20px;min-height:0}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#1c1438;font-weight:800;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px #0008;z-index:50;max-width:92vw}
 .status{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:6px 14px;border-radius:99px;font-weight:800;font-size:14px;z-index:40}
+@media(min-width:1241px){.mid{position:sticky;top:16px;z-index:1}}
 @media(max-width:1240px){#room{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mid{grid-column:1/-1;order:-1}}
 #mobAct{display:none}
 @media(max-width:720px){#room{grid-template-columns:1fr;padding:8px}.tcols{grid-template-columns:1fr}.bw{width:100%}
@@ -292,6 +300,7 @@ dialog::backdrop{background:#0009}
   <div class="row" id="dmQuick"><button class="sm alt" data-d="-500">-500</button><button class="sm alt" data-d="-100">-100</button><button class="sm alt" data-d="100">+100</button><button class="sm alt" data-d="500">+500</button><button class="sm alt" data-d="1000">+1000</button></div>
   <p class="mute" style="margin:0;font-size:14px">Everyone sees the change in the game log.</p>
   <div class="row"><button class="gold" id="dmSave">Save</button></div></div></dialog>
+<dialog id="dOffer"><div class="dh"><h2 id="doTitle" style="font-size:24px"></h2></div><div class="db" id="doBody"></div></dialog>
 <dialog id="dConfirm"><div class="dh"><h2 id="dcTitle" style="font-size:22px"></h2></div><div class="db"><p id="dcText" style="margin:0"></p><div class="row"><button id="dcYes" class="hot">Yes</button><button class="alt" data-close>Cancel</button></div></div></dialog>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="dieFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e0f5"/></linearGradient></defs></svg>
 <div id="toast" hidden role="status"></div>
@@ -654,6 +663,7 @@ function render(first) {
   renderMine();
   renderFeed();
   renderUps();
+  checkOffers();
   clearTimeout(afterAnimT);
   afterAnimT = setTimeout(() => { updateTiles(first); renderCenter(); renderUps(); placeTokens(); }, wait);
   effects(first, wait);
@@ -993,6 +1003,51 @@ function confirmBox(title, text, yes) {
   $('#dcTitle').textContent = title; $('#dcText').textContent = text;
   $('#dcYes').onclick = () => { $('#dConfirm').close(); yes(); };
   $('#dConfirm').showModal();
+}
+// ---------- trade offers ----------
+const seenOffers = new Set(), myOutgoing = new Map();
+let offerOpen = null;
+function chipList(side) {
+  const items = side.props.map((i) => { const t = T[i]; return `<div class="chip">${t.t === 'p' ? `<span class="fl">${flagSVG(t.g)}</span>` : '<span class="sq"></span>'}${esc(t.n)}${S.props[i]?.m ? ' <small class="mute">(mortgaged)</small>' : ''}</div>`; });
+  if (side.cash) items.push(`<div class="money">$${side.cash}</div>`);
+  return items.join('') || '<span class="mute">Nothing</span>';
+}
+function showOffer(tr) {
+  offerOpen = tr.id;
+  const from = S.players.find((p) => p.id === tr.from);
+  $('#doTitle').innerHTML = `<span class="av" style="display:inline-block;vertical-align:middle;margin-right:8px">${from ? avatarSVG(from.color, from.av) : ''}</span>${esc(pname(tr.from))} wants to trade`;
+  $('#doBody').innerHTML = `<div class="offer"><div class="get"><h3>You get</h3>${chipList(tr.give)}</div><div class="give"><h3>You give</h3>${chipList(tr.get)}</div></div>
+    <div class="row"><button class="gold" data-o="acc">Accept</button><button class="alt" data-o="dec">Decline</button><button class="alt" data-o="later">Decide later</button></div>`;
+  if (!$('#dOffer').open) $('#dOffer').showModal();
+  snd('card');
+}
+$('#doBody').onclick = async (e) => {
+  const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return;
+  const id = offerOpen, tr = S.trades.find((x) => x.id === id);
+  $('#dOffer').close(); offerOpen = null;
+  if (o === 'acc' && tr) { await act('tAccept', { id }); if (!S.trades.some((x) => x.id === id) && S.log.at(-1)?.m.includes('accepted')) { toast(`Trade done: you got ${sideText(tr.give)}`); snd('coin'); } }
+  if (o === 'dec' && tr) act('tDecline', { id });
+  checkOffers();
+};
+$('#dOffer').addEventListener('close', () => { offerOpen = null; });
+function checkOffers() {
+  if (!S || S.phase !== 'playing' || !YOU) return;
+  // an offer that vanished while it was on screen
+  if (offerOpen && !S.trades.some((x) => x.id === offerOpen)) { $('#dOffer').close(); offerOpen = null; toast('That trade offer was withdrawn'); }
+  // new offers to me pop up, one at a time
+  if (!offerOpen && !document.querySelector('dialog[open]')) {
+    const fresh = S.trades.find((t) => t.to === YOU && !seenOffers.has(t.id));
+    if (fresh) { seenOffers.add(fresh.id); showOffer(fresh); }
+  }
+  // tell me what happened to offers I sent
+  for (const [id, tr] of myOutgoing) {
+    if (S.trades.some((x) => x.id === id)) continue;
+    myOutgoing.delete(id);
+    const who = pname(tr.to), recent = S.log.slice(-12).map((x) => x.m).reverse();
+    if (recent.find((m) => m.startsWith(who + ' accepted a trade'))) { banner(`${esc(who)} accepted your trade!`, 'good'); snd('coin'); }
+    else if (recent.find((m) => m.startsWith(who + ' declined'))) { toast(`${who} declined your trade offer`); snd('pay'); }
+  }
+  for (const t of S.trades) if (t.from === YOU && !myOutgoing.has(t.id)) myOutgoing.set(t.id, t);
 }
 let cashFor = null;
 function openCash(pid) {
