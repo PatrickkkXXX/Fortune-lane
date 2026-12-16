@@ -551,6 +551,15 @@ export function apply(S, pid, type, a, ctx) {
       const err = validTrade(S, tr);
       if (err) fail(err);
       if (me.cash < tr.give.cash) fail('You do not have that much cash');
+      // Money only, nothing asked back: it's a gift, so it goes through straight away
+      // (the receiver can take it even while in debt).
+      if (tr.give.cash > 0 && !tr.give.props.length && !tr.get.cash && !tr.get.props.length) {
+        const to = pl(S, tr.to);
+        me.cash -= tr.give.cash; to.cash += tr.give.cash;
+        log(S, `${me.name} gave $${tr.give.cash} to ${to.name}`, pid);
+        if (to.cash >= 0 && to.cash - tr.give.cash < 0) log(S, `${to.name} is out of debt`, to.id);
+        return;
+      }
       S.trades = S.trades.filter((x) => !(x.from === pid && x.to === tr.to));
       S.trades.push(tr);
       if (S.trades.length > 30) S.trades.shift();
@@ -585,7 +594,7 @@ export function apply(S, pid, type, a, ctx) {
       if (!v || v.out) fail('That player is not in the game');
       const c = int(a.cash, -1000000, 10000000);
       if (c === v.cash) return;
-      log(S, `${me.name} (host) set ${v.name}'s money to $${c} (${c > v.cash ? '+' : '-'}$${Math.abs(c - v.cash)})`, pid);
+      log(S, `${me.name} (host) set ${v.name}'s money to ${c < 0 ? '-' : ''}$${Math.abs(c)} (${c > v.cash ? '+' : '-'}$${Math.abs(c - v.cash)})`, pid);
       v.cash = c;
       return;
     }

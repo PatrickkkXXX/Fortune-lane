@@ -664,6 +664,7 @@ function render(first) {
   renderFeed();
   renderUps();
   checkOffers();
+  checkGifts(first);
   clearTimeout(afterAnimT);
   afterAnimT = setTimeout(() => { updateTiles(first); renderCenter(); renderUps(); placeTokens(); }, wait);
   effects(first, wait);
@@ -1004,6 +1005,23 @@ function confirmBox(title, text, yes) {
   $('#dcYes').onclick = () => { $('#dConfirm').close(); yes(); };
   $('#dConfirm').showModal();
 }
+// ---------- gifts ----------
+let lastLogKey = null;
+function checkGifts(first) {
+  if (!S?.log?.length) return;
+  const key = (x) => x.t + '|' + x.m;
+  const fresh = [];
+  for (let k = S.log.length - 1; k >= 0 && key(S.log[k]) !== lastLogKey; k--) fresh.push(S.log[k]);
+  lastLogKey = key(S.log.at(-1));
+  if (first) return;
+  const myName = me()?.name;
+  for (const x of fresh) {
+    const m = x.m.match(/^(.+) gave \$(\d+) to (.+)$/);
+    if (m && myName && m[3] === myName) setTimeout(() => { banner(`${esc(m[1])} sent you $${m[2]}!`, 'good'); snd('coin'); }, 300);
+    if (m && x.p === YOU) toast(`Sent $${m[2]} to ${m[3]}`);
+  }
+}
+
 // ---------- trade offers ----------
 const seenOffers = new Set(), myOutgoing = new Map();
 let offerOpen = null;
@@ -1123,8 +1141,14 @@ function openTrade(to) {
     $('#dtrBody').innerHTML = `<label class="mute">Trade with <select id="trTo">${others.map((o) => `<option value="${esc(o.id)}" ${o.id === target ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
       <div class="tcols"><div><h3>You give</h3><input type="number" min="0" max="${Math.max(0, m.cash)}" id="trGiveCash" placeholder="Cash (you have $${m.cash})"><div class="lst" style="margin-top:8px">${list(YOU, 'give')}</div></div>
       <div><h3>You get</h3><input type="number" min="0" max="${Math.max(0, p.cash)}" id="trGetCash" placeholder="Cash (they have $${p.cash})"><div class="lst" style="margin-top:8px">${list(target, 'get')}</div></div></div>
-      <p class="mute" style="margin:0;font-size:14px">Countries with houses cannot be traded. Sell the houses first.</p>
+      <p class="mute" style="margin:0;font-size:14px">Only giving cash and asking nothing back? It's sent straight away as a gift, even if they're in debt. Countries with houses cannot be traded; sell the houses first.</p>
       <div class="row"><button class="gold" id="trSend">Send offer</button></div>`;
+    const label = () => {
+      const pick = (side) => document.querySelectorAll(`#dtrBody [data-side=${side}]:checked`).length;
+      const gift = (+$('#trGiveCash').value > 0) && !pick('give') && !pick('get') && !(+$('#trGetCash').value > 0);
+      $('#trSend').textContent = gift ? `Send $${+$('#trGiveCash').value} gift` : 'Send offer';
+    };
+    $('#dtrBody').oninput = label; $('#dtrBody').onchange = label;
     $('#trTo').onchange = (e) => draw(e.target.value);
     $('#trSend').onclick = async () => {
       const pick = (side) => [...document.querySelectorAll(`#dtrBody [data-side=${side}]:checked`)].map((x) => +x.value);
