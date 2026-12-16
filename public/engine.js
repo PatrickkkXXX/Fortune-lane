@@ -63,9 +63,11 @@ T.forEach((t, i) => { if (t.t === 'p') (GT[t.g] ||= []).push(i); });
 
 export const DEF = {
   max: 10, cash: 1500, doubleSet: true, vacation: true, auction: true,
-  noPrisonRent: true, mortgage: true, evenBuild: true, randomOrder: true, pub: false,
+  noPrisonRent: true, mortgage: true, evenBuild: true, randomOrder: true, pub: false, timer: 60,
 };
 export const CASH_OPTS = [1000, 1500, 2000, 2500, 3000];
+export const TIMER_OPTS = [0, 30, 60, 90, 120];
+export const EMOTES = ['Nice!', 'Noooo!', 'Pay up!', 'GG', 'Hurry up!', 'So lucky!', 'Ouch', 'Thanks!', 'Haha', 'Deal?'];
 export const BOT_NAMES = ['Botty', 'Robo Rita', 'Chip', 'Pixel', 'Gizmo', 'Bolt', 'Nova', 'Sprocket', 'Ziggy'];
 export const AUCTION_MS = 10000, BID_MS = 6000, BAIL = 50, START_PAY = 200;
 
@@ -125,9 +127,12 @@ export function rent(S, i, diceSum) {
   return 0;
 }
 
+export const turnSecs = (S) => S.settings.timer ?? 60;
 export function buildCheck(S, pid, i) {
   const t = T[i], pr = S.props[i];
   if (!t || t.t !== 'p' || !pr || pr.o !== pid) return 'Not your city';
+  if (S.phase === 'playing' && S.turn && S.players[S.turn.i]?.id !== pid) return 'You can upgrade on your own turn';
+  if (S.auction) return 'Wait for the auction to finish';
   if (!ownsGroup(S, pid, t.g)) return `Own all of ${GRP[t.g].n} first`;
   if (GT[t.g].some((j) => S.props[j].m)) return 'Unmortgage the whole country first';
   if (pr.h >= 5) return 'Already has a hotel';
@@ -279,6 +284,7 @@ function nextTurn(S) {
   for (let k = 0; k < n; k++) { i = (i + 1) % n; if (!S.players[i].out) break; }
   S.turn = { i, stage: 'roll', dbl: 0, again: false, dice: S.turn.dice, tile: null, roll: S.turn.roll, card: null, n: (S.turn.n || 0) + 1 };
   S.botAt = (S.now || 0) + 1600;
+  S.turnAt = S.now || 0;
 }
 
 function checkWinner(S) {
@@ -347,6 +353,7 @@ export function apply(S, pid, type, a, ctx) {
   a = a && typeof a === 'object' ? a : {};
   S.now = ctx.now;
   const me = pl(S, pid);
+  if (S.phase === 'playing' && S.turn && S.players[S.turn.i]?.id === pid && type !== 'emote' && type !== 'chat') S.turnAt = ctx.now;
   const host = S.host === pid;
 
   // ---- lobby & general ----
@@ -360,6 +367,14 @@ export function apply(S, pid, type, a, ctx) {
       const p = newPlayer(pid, a.name, color, a.av);
       S.players.push(p);
       log(S, `${p.name} joined`, pid);
+      return;
+    }
+    case 'emote': {
+      if (!me) fail('Join the room first');
+      if (!EMOTES.includes(a.m)) fail('Unknown reaction');
+      S.emotes ||= {};
+      if (S.emotes[pid] && ctx.now - S.emotes[pid].t < 1200) fail('Slow down a little');
+      S.emotes[pid] = { m: a.m, t: ctx.now };
       return;
     }
     case 'chat': {
@@ -393,6 +408,7 @@ export function apply(S, pid, type, a, ctx) {
         if ('max' in a) s.max = int(a.max, Math.max(2, S.players.length), 10);
         if ('cash' in a) s.cash = int(a.cash, 100, 1000000);
         for (const k of ['doubleSet', 'vacation', 'auction', 'noPrisonRent', 'mortgage', 'evenBuild', 'randomOrder', 'pub']) if (k in a) s[k] = !!a[k];
+        if ('timer' in a && TIMER_OPTS.includes(+a.timer)) s.timer = +a.timer;
         return;
       }
       case 'addBot': {
@@ -425,6 +441,7 @@ export function apply(S, pid, type, a, ctx) {
         Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], auction: null, winner: null });
         S.turn = { i: 0, stage: 'roll', dbl: 0, again: false, dice: [3, 4], tile: null, roll: 0, card: null, n: 1 };
         S.botAt = ctx.now + 2500;
+        S.turnAt = ctx.now;
         log(S, `Game started. ${S.players[0].name} goes first`);
         return;
       }
@@ -598,6 +615,13 @@ export function apply(S, pid, type, a, ctx) {
       v.cash = c;
       return;
     }
+    case 'raise': {
+      if (me.cash >= 0) fail('You are not in debt');
+      let n = 0;
+      while (me.cash < 0 && n++ < 80 && botRaise(S, me, ctx));
+      log(S, me.cash >= 0 ? `${me.name} sold and mortgaged their way out of debt` : `${me.name} sold everything they could and still owes $${-me.cash}`, pid);
+      return;
+    }
     case 'bankrupt': { bankrupt(S, me, 'declared bankruptcy'); return; }
     case 'leave': { bankrupt(S, me, 'left the game'); return; }
     case 'kick': {
@@ -667,7 +691,19 @@ export function botTick(S, now, rnd) {
     }
     return false;
   }
-  const bot = S.players[S.turn.i];
+  const cur = S.players[S.turn.i];
+  if (cur && !cur.bot && !cur.out && timedOut(S, now)) {
+    // The player let their turn timer run out: play their move for them.
+    const t = turnSecs(S) * 1000, st = S.turn.stage;
+    let did = false;
+    if (cur.cash < 0) { did = botRaise(S, cur, ctx); if (!did) { apply(S, cur.id, 'bankrupt', {}, ctx); did = true; } }
+    else if (st === 'roll' || st === 'done') { log(S, `${cur.name} ran out of time, turn ended`, cur.id); nextTurn(S); did = true; }
+    else if (st === 'buy') { log(S, `${cur.name} ran out of time`, cur.id); did = act(cur, 'skip', {}, 0); }
+    // keep auto-playing their remaining steps a few seconds apart
+    if (S.players[S.turn.i] === cur) S.turnAt = now - t + 3500;
+    return did;
+  }
+  const bot = cur;
   if (!bot?.bot || bot.out) return false;
   const st = S.turn.stage;
   if (bot.cash < 0) {
@@ -693,7 +729,8 @@ export function botTick(S, now, rnd) {
   }
   return false;
 }
-export const botDue = (S, now) => S.phase === 'playing' && (S.trades.some((t) => pl(S, t.to)?.bot) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
+const timedOut = (S, now) => turnSecs(S) > 0 && !S.auction && now - (S.turnAt || now) > turnSecs(S) * 1000;
+export const botDue = (S, now) => S.phase === 'playing' && (S.trades.some((t) => pl(S, t.to)?.bot) || (!S.players[S.turn.i]?.bot && timedOut(S, now)) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
 
 // Strip private fields before sending state to a browser.
 export function publicState(S) {

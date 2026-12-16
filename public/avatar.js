@@ -44,9 +44,14 @@ const HATS = [
   `<path d="M50 28V9" stroke="${INK}" stroke-width="3"/><circle cx="50" cy="8" r="6.5" fill="#4cd97b" ${S3}/>`,
 ];
 
+// Shown instead of the face (or over the photo) while a player is in debt.
+const CRY_FACE = `${line('M33 55q6-5 12 0')}${line('M55 55q6-5 12 0')}<path d="M40 80q10-12 20 0z" fill="${INK}"/><path d="M44 78q6-3 12 0" fill="#ff6b8a"/>`;
+const TEARS = `<path class="tear" d="M37 60q-3 10 0 22" stroke="#5cc8ff" stroke-width="4" stroke-linecap="round" fill="none"/><path class="tear t2" d="M63 60q3 10 0 22" stroke="#5cc8ff" stroke-width="4" stroke-linecap="round" fill="none"/><circle class="drop" cx="36" cy="84" r="3.2" fill="#5cc8ff"/><circle class="drop d2" cx="64" cy="84" r="3.2" fill="#5cc8ff"/>`;
+const CLOUD = `<g class="cloud"><path d="M28 14a8 8 0 0 1 14-5 10 10 0 0 1 18 2 7 7 0 0 1 2 13H30a7 7 0 0 1-2-10z" fill="#8a87a8" stroke="${INK}" stroke-width="2"/><path class="rain" d="M36 26l-2 6M48 26l-2 6M60 26l-2 6" stroke="#5cc8ff" stroke-width="2.5" stroke-linecap="round"/></g>`;
 const IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 let uid = 0;
-export function avatarSVG(color, av, label) {
+export function avatarSVG(color, av, label, mood) {
+  const sad = mood === 'cry';
   const a = av || { s: 0, f: 0, h: 0 };
   const shape = SHAPES[a.s] || SHAPES[0];
   const aria = label ? ` role="img" aria-label="${label}"` : ' aria-hidden="true"';
@@ -58,12 +63,12 @@ export function avatarSVG(color, av, label) {
       <g stroke="#0d0820" stroke-width="9">${shape(color)}</g>
       <g stroke="${color}" stroke-width="5">${shape(color)}</g>
       <image href="${a.img}" x="10" y="20" width="80" height="80" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>
-      ${HATS[a.h] || ''}</svg>`;
+      ${sad ? TEARS + CLOUD : HATS[a.h] || ''}</svg>`;
   }
   return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"${aria}>
     <g stroke="#0d0820" stroke-width="4">${shape(color)}</g>
     <ellipse cx="37" cy="44" rx="8" ry="5" fill="#fff" opacity=".3" transform="rotate(-25 37 44)"/>
-    ${FACES[a.f] || FACES[0]}${HATS[a.h] || ''}</svg>`;
+    ${sad ? CRY_FACE + TEARS + CLOUD : (FACES[a.f] || FACES[0]) + (HATS[a.h] || '')}</svg>`;
 }
 
 // Turn an uploaded picture into a small centred square JPEG data URL.

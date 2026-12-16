@@ -38,6 +38,14 @@ No one else around? As host, press **+ Add bot** in the lobby. Bots roll, buy, b
 
 **Upgrading:** once you own every city in a country, a gold **▲ Upgrade** button appears on those cities on the board. Click any city you own to open its card: the Upgrade button there stays locked until you have the full set, and the card tells you which cities you still need. Upgrades go 1–4 houses, then a hotel.
 
+**Upgrades happen on your own turn only**, to keep it fair. Selling houses and mortgaging work any time.
+
+**In debt?** Your character cries and a red panel shows every house you can downgrade and every city you can mortgage, plus a **Fix my debt** button that does it for you. Red **▼** buttons also appear on your houses on the board. Friends can bail you out: money sent with nothing asked back arrives instantly as a gift.
+
+**Turn timer:** each turn has 60 seconds by default (host can change it or turn it off). If you don't move in time, your turn ends.
+
+**More:** quick reactions (speech bubbles over your character), a crown on the richest player by net worth, the host can edit anyone's money, and a trade pop-up when someone sends you an offer.
+
 Use the **Sound on/off** button next to the room code to mute the game.
 
 Anyone who opens the link after the game starts can watch. If someone reloads or closes the tab, they reopen the same link in the same browser and are back in their seat.

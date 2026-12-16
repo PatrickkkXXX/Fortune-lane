@@ -208,6 +208,28 @@ h3{font-size:19px;margin-bottom:10px}
 .feed .ch b{margin-right:6px}
 .chatf{display:flex;gap:8px;margin-top:10px}
 .props{display:grid;gap:6px}
+.tear{stroke-dasharray:5 4;animation:tear .5s linear infinite}.t2{animation-delay:.25s}
+@keyframes tear{to{stroke-dashoffset:-18}}
+.drop{animation:drop .9s ease-in infinite}.d2{animation-delay:.45s}
+@keyframes drop{0%{transform:translateY(0);opacity:1}100%{transform:translateY(16px);opacity:0}}
+.cloud .rain{animation:rain .5s linear infinite}
+@keyframes rain{0%{transform:translateY(-2px);opacity:1}100%{transform:translateY(5px);opacity:.1}}
+.cloud{animation:cloudbob 2s ease-in-out infinite}@keyframes cloudbob{50%{transform:translateX(3px)}}
+.tok.cry svg{animation:sob .45s ease-in-out infinite}.tok.cry.hop svg{animation:hop var(--hd,.22s) cubic-bezier(.3,.7,.4,1)}
+@keyframes sob{0%,100%{transform:translateX(0)}25%{transform:translateX(-4%) rotate(-4deg)}75%{transform:translateX(4%) rotate(4deg)}}
+.debt{background:linear-gradient(135deg,#4a1426,#2a1430);border:2px solid var(--acc);border-radius:16px;padding:1.4cqi 2cqi;display:grid;gap:1cqi;justify-items:center;max-width:56cqi;animation:evIn .4s ease-out}
+.debt b{font:700 max(18px,2.6cqi) Fredoka,Nunito,system-ui,sans-serif;color:#ff8a8f}.debt small{color:#f3c7cf;font-size:max(12px,1.5cqi)}
+.dlist{display:flex;flex-wrap:wrap;gap:.8cqi;justify-content:center}
+button.red{background:#ff5a5f;color:#fff}
+.upb.sellb{background:#ff5a5f;color:#fff;box-shadow:0 .3cqi 0 #a3262b,0 .6cqi 1.2cqi #000a}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#1c1438;font:700 max(12px,1.7cqi) Fredoka,Nunito,system-ui,sans-serif;padding:.5cqi 1.2cqi;border-radius:99px;white-space:nowrap;pointer-events:none;z-index:7;box-shadow:0 .4cqi 1cqi #0009;animation:bub 2.8s cubic-bezier(.2,.8,.3,1) forwards}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-.7cqi;border:.7cqi solid transparent;border-top-color:#fff;border-bottom:0;transform:translateX(-50%)}
+@keyframes bub{0%{opacity:0;transform:translate(-50%,-60%) scale(.5)}10%{opacity:1;transform:translate(-50%,-110%) scale(1.1)}18%{transform:translate(-50%,-105%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
+.emotes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.emotes button{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px;background:var(--panel2);color:var(--ink)}
+.emotes button:hover{background:var(--sup)}
+.timer{font:700 max(14px,1.9cqi) Fredoka,Nunito,system-ui,sans-serif;color:var(--mute);background:#0006;padding:.3cqi 1.2cqi;border-radius:99px}.timer.low{color:#fff;background:var(--acc);animation:pulse2 .8s ease-in-out infinite}
+@keyframes pulse2{50%{transform:scale(1.1)}}
+.crown{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-right:4px;color:var(--gold)}
 .offer{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .offer>div{background:var(--panel2);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
 .offer h3{margin:0;font-size:16px}.offer .get{border:2px solid #5df29a}.offer .give{border:2px solid var(--acc)}
@@ -262,6 +284,7 @@ dialog::backdrop{background:#0009}
     <div class="card">
       <h3>Chat &amp; game log</h3>
       <div class="feed" id="feed" aria-live="polite"></div>
+      <div class="emotes" id="emotes" aria-label="Quick reactions"></div>
       <form class="chatf" id="chatForm"><input id="chatIn" maxlength="240" placeholder="Say something" aria-label="Chat message" autocomplete="off"><button class="sm" style="min-height:44px">Send</button></form>
     </div>
   </div>
@@ -308,7 +331,7 @@ dialog::backdrop{background:#0009}
 
 <script type="module">
 import { avatarSVG, AV_NAMES, randomAv, photoToDataURL } from './avatar.js';
-import { T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
+import { EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -518,7 +541,9 @@ function placeTokens() {
     el.classList.toggle('me', p.id === YOU);
     const idle = anim[p.id] == null;
     el.classList.toggle('turnme', cur === p && idle);
-    el.classList.toggle('dance', !!cur && cur !== p && idle);
+    const cry = p.cash < 0;
+    el.classList.toggle('cry', cry);
+    el.classList.toggle('dance', !!cur && cur !== p && idle && !cry);
     if (!el.dataset.dance) {
       let hsh = 0; for (const ch of p.id) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
       el.style.setProperty('--dance', DANCES[hsh % DANCES.length]);
@@ -526,9 +551,9 @@ function placeTokens() {
       el.style.setProperty('--dd', -((hsh % 13) / 10) + 's');
       el.dataset.dance = '1';
     }
-    const sig = p.color + JSON.stringify(p.av || {});
-    if (el.dataset.sig !== sig) { el.innerHTML = avatarSVG(p.color, p.av); el.dataset.sig = sig; }
-    el.title = p.name;
+    const sig = p.color + JSON.stringify(p.av || {}) + cry;
+    if (el.dataset.sig !== sig) { el.innerHTML = avatarSVG(p.color, p.av, undefined, cry ? 'cry' : ''); el.dataset.sig = sig; }
+    el.title = p.name + (cry ? ' (in debt)' : '');
     const at = shown[p.id] ?? p.pos, grp = byTile[at];
     const [x, y] = tokenXY(at, grp.indexOf(p), grp.length);
     el.style.left = x + 'px'; el.style.top = y + 'px';
@@ -625,6 +650,15 @@ const UPICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 function renderUps() {
   const L = $('#ups'), m = me();
   if (!S || S.phase !== 'playing' || !m || m.out || Date.now() < animUntil) { setHTML(L, ''); return; }
+  if (m.cash < 0) {
+    setHTML(L, T.map((t, i) => {
+      const pr = S.props[i];
+      if (t.t !== 'p' || pr?.o !== YOU || !pr.h || sellCheck(S, YOU, i)) return '';
+      const [x, y] = tileCenter(i);
+      return `<button class="upb sellb" style="left:${x}px;top:${y}px" data-down="${i}" ${busy ? 'disabled' : ''} aria-label="Downgrade ${esc(t.n)} for +$${GRP[t.g].h / 2}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21l8-9h-5V3H9v9H4z"/></svg><span>+$${GRP[t.g].h / 2}</span></button>`;
+    }).join(''));
+    return;
+  }
   setHTML(L, T.map((t, i) => {
     const pr = S.props[i];
     if (t.t !== 'p' || pr?.o !== YOU || !ownsGroup(S, YOU, t.g) || pr.h >= 5) return '';
@@ -632,7 +666,7 @@ function renderUps() {
     return `<button class="upb ${err ? 'off' : ''}" style="left:${x}px;top:${y}px" data-up="${i}" ${err || busy ? 'disabled' : ''} title="${esc(err || `Upgrade ${t.n}: ${pr.h === 4 ? 'build a hotel' : 'add a house'} for $${cost}`)}" aria-label="Upgrade ${esc(t.n)} for $${cost}${err ? ': ' + esc(err) : ''}">${UPICON}<span>$${cost}</span></button>`;
   }).join(''));
 }
-$('#ups').onclick = (e) => { const i = e.target.closest('[data-up]')?.dataset.up; if (i != null) act('build', { tile: +i }); };
+$('#ups').onclick = (e) => { const i = e.target.closest('[data-up]')?.dataset.up; if (i != null) return act('build', { tile: +i }); const d = e.target.closest('[data-down]')?.dataset.down; if (d != null) act('sell', { tile: +d }); };
 
 new ResizeObserver(() => { placeTokens(); renderUps(); }).observe(board);
 const mq = matchMedia('(max-width:720px)');
@@ -665,6 +699,7 @@ function render(first) {
   renderUps();
   checkOffers();
   checkGifts(first);
+  checkEmotes(first);
   clearTimeout(afterAnimT);
   afterAnimT = setTimeout(() => { updateTiles(first); renderCenter(); renderUps(); placeTokens(); }, wait);
   effects(first, wait);
@@ -779,6 +814,15 @@ function renderCenter() {
     if (S.turn.card) h += `<div class="cardpop"><small>${S.turn.card.d === 'chance' ? 'Surprise' : 'Treasure'}</small>${esc(S.turn.card.m)}</div>`;
     const ev = [...S.log].reverse().find((x) => !/ rolled \d/.test(x.m) && !/ drew /.test(x.m));
     if (ev && !S.turn.card && !S.auction) h += `<div class="ev">${esc(ev.m)}</div>`;
+    if ((S.settings.timer ?? 60) && cur && !cur.bot && !S.auction) h += `<div class="timer" id="turnT"></div>`;
+    if (m && !m.out && m.cash < 0) {
+      const own = Object.keys(S.props).map(Number).filter((i) => S.props[i].o === YOU);
+      const sells = own.filter((i) => !sellCheck(S, YOU, i)).sort((a, b) => S.props[b].h - S.props[a].h);
+      const morts = own.filter((i) => !mortCheck(S, YOU, i)).sort((a, b) => T[a].p - T[b].p);
+      h += `<div class="debt"><b>You're $${-m.cash} in debt</b><small>${sells.length || morts.length ? 'Downgrade houses or mortgage cities to get back above $0' : 'Nothing left to sell or mortgage. Ask a friend for a gift, or declare bankruptcy'}${cur === m ? ' before you can roll or end your turn' : ''}.</small>
+        <div class="dlist">${sells.slice(0, 5).map((i) => `<button class="sm red" data-dbt="sell" data-t="${i}" ${busy ? 'disabled' : ''}>▼ ${esc(T[i].n)} +$${GRP[T[i].g].h / 2}</button>`).join('')}${morts.slice(0, 4).map((i) => `<button class="sm alt" data-dbt="mort" data-t="${i}" ${busy ? 'disabled' : ''}>Mortgage ${esc(T[i].n)} +$${T[i].p / 2}</button>`).join('')}</div>
+        <div class="acts">${sells.length || morts.length ? `<button class="gold" data-a="raise" ${busy ? 'disabled' : ''}>Fix my debt</button>` : ''}<button class="alt" data-a="bankrupt">Declare bankruptcy</button></div></div>`;
+    }
     if (S.auction) {
       const A = S.auction, t = T[A.tile];
       const can = m && !m.out;
@@ -848,6 +892,13 @@ function saveAv(el, live) {
     renderEditor(el, live);
 }
 function tickAuction() {
+  const tt = $('#turnT');
+  if (tt && S && (S.settings.timer ?? 60) && S.turnAt) {
+    const left = Math.max(0, Math.ceil((S.settings.timer ?? 60) - ((Date.now() + OFF) - S.turnAt) / 1000));
+    const who = S.players[S.turn.i];
+    tt.textContent = `${who?.id === YOU ? 'Your turn ends in' : (who?.name || '') + "'s turn ends in"} ${left}s`;
+    tt.classList.toggle('low', left <= 10);
+  }
   const el = $('#auctT');
   if (!el || !S?.auction) return;
   const left = Math.max(0, Math.ceil((S.auction.end - (Date.now() + OFF)) / 1000));
@@ -856,10 +907,12 @@ function tickAuction() {
 setInterval(tickAuction, 250);
 
 $('#center').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-dbt]'); if (d) return act(d.dataset.dbt, { tile: +d.dataset.t });
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a;
   if (a === 'bid') return act('bid', { amt: +b.dataset.amt });
   if (a === 'leave') return confirmBox('Leave this room?', 'You can rejoin while the game is still in the lobby.', () => act('leave'));
+  if (a === 'bankrupt') return confirmBox('Declare bankruptcy?', 'You leave the game and your properties go back to the bank.', () => act('bankrupt'));
   act(a);
 });
 $('#jBtn').onclick = () => {
@@ -870,18 +923,26 @@ $('#jBtn').onclick = () => {
 };
 $('#jName').onkeydown = (e) => { if (e.key === 'Enter') $('#jBtn').click(); };
 
+const CROWN = '<svg class="crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
+function worth(p) {
+  let w = p.cash;
+  for (const [i, pr] of Object.entries(S.props)) if (pr.o === p.id) { const t = T[i]; w += pr.m ? t.p / 2 : t.p; if (pr.h) w += pr.h * GRP[t.g].h; }
+  return w;
+}
 function renderPlayers() {
   const cur = S.turn && S.players[S.turn.i];
+  const alivePl = S.players.filter((p) => !p.out);
+  const leader = S.phase === 'playing' && alivePl.length > 1 ? alivePl.reduce((a, b) => (worth(b) > worth(a) ? b : a)) : null;
   $('#plTitle').textContent = `Players ${S.players.length}/${S.settings.max}`;
   setHTML($('#players'), S.players.map((p) => {
     const nprops = Object.values(S.props).filter((x) => x.o === p.id).length;
-    const tags = [p.id === S.host ? 'host' : '', p.bot ? 'bot' : '', p.id === YOU ? 'you' : '', p.jail ? 'in prison' : '', p.cards ? `${p.cards} free pass` : '', S.phase !== 'lobby' && !p.out ? `${nprops} ${nprops === 1 ? 'property' : 'properties'}` : '', p.out ? 'bankrupt' : ''].filter(Boolean).join(' · ');
+    const tags = [p.id === S.host ? 'host' : '', p.bot ? 'bot' : '', p.id === YOU ? 'you' : '', S.phase === 'playing' && !p.out ? `worth $${worth(p)}` : '', p.cash < 0 && S.phase === 'playing' ? 'in debt' : '', p.jail ? 'in prison' : '', p.cards ? `${p.cards} free pass` : '', S.phase !== 'lobby' && !p.out ? `${nprops} ${nprops === 1 ? 'property' : 'properties'}` : '', p.out ? 'bankrupt' : ''].filter(Boolean).join(' · ');
     const btns = [];
     if (S.phase === 'playing' && me() && !me().out && p.id !== YOU && !p.out) btns.push(`<button class="sm alt" data-trade="${esc(p.id)}">Trade</button>`);
     if (S.host === YOU && S.phase === 'playing' && !p.out) btns.push(`<button class="sm alt" data-cash="${esc(p.id)}">Edit money</button>`);
     if (S.host === YOU && p.id !== YOU && !p.out && S.phase !== 'ended') btns.push(`<button class="sm alt" data-kick="${esc(p.id)}">Remove</button>`);
-    return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}" data-pid="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av)}</span>
-      <div><div class="nm">${esc(p.name)}</div><div class="tags">${esc(tags)}</div></div><div class="cash">${S.phase === 'lobby' ? '' : (p.cash < 0 ? '-$' + -p.cash : '$' + p.cash)}</div>${btns.length ? `<div class="pb">${btns.join('')}</div>` : ''}</div>`;
+    return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}" data-pid="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av, undefined, p.cash < 0 && S.phase === 'playing' ? 'cry' : '')}</span>
+      <div><div class="nm">${leader === p ? CROWN : ''}${esc(p.name)}</div><div class="tags">${esc(tags)}</div></div><div class="cash">${S.phase === 'lobby' ? '' : (p.cash < 0 ? '-$' + -p.cash : '$' + p.cash)}</div>${btns.length ? `<div class="pb">${btns.join('')}</div>` : ''}</div>`;
   }).join(''));
 }
 $('#players').onclick = (e) => {
@@ -906,6 +967,7 @@ function renderSettings() {
     <label><span>Starting cash ($)</span><input type="number" data-s="cash" value="${s.cash}" min="100" max="1000000" step="100" style="width:120px;min-height:36px" ${dis}></label>
     ${box('doubleSet', 'Double rent on a full country')}${box('vacation', 'Taxes and fines go to Vacation')}${box('auction', 'Auction unbought property')}
     ${box('noPrisonRent', 'No rent collected while in prison')}${box('mortgage', 'Allow mortgages')}${box('evenBuild', 'Build evenly')}
+    <label><span>Turn timer</span><select data-s="timer" ${dis}>${TIMER_OPTS.map((n) => `<option value="${n}" ${n === (s.timer ?? 60) ? 'selected' : ''}>${n ? n + ' seconds' : 'Off'}</option>`).join('')}</select></label>
     ${box('randomOrder', 'Random turn order')}${box('pub', 'List in open rooms')}
     ${host ? '' : '<p class="mute" style="margin:6px 0 0;font-size:14px">Only the host can change these.</p>'}`;
 }
@@ -1005,6 +1067,31 @@ function confirmBox(title, text, yes) {
   $('#dcYes').onclick = () => { $('#dConfirm').close(); yes(); };
   $('#dConfirm').showModal();
 }
+// ---------- quick reactions ----------
+$('#emotes').innerHTML = EMOTES.map((m) => `<button data-em="${esc(m)}">${esc(m)}</button>`).join('');
+$('#emotes').onclick = (e) => {
+  const m = e.target.closest('[data-em]')?.dataset.em; if (!m || !code) return;
+  if (!me()) return toast('Join the room to react');
+  api('g/' + code, { key: KEY, type: 'emote', a: { m } }).then((j) => { if (j.error) toast(j.error); accept(j); });
+};
+const seenEmote = {};
+function checkEmotes(first) {
+  for (const [pid, e] of Object.entries(S.emotes || {})) {
+    if (seenEmote[pid] === e.t) continue;
+    seenEmote[pid] = e.t;
+    if (first || Date.now() + OFF - e.t > 6000) continue;
+    const el = tokEl(pid);
+    let x, y;
+    if (el) { x = Math.min(Math.max(parseFloat(el.style.left), 60), board.clientWidth - 60); y = Math.max(parseFloat(el.style.top) - el.offsetHeight * .75, 40); }
+    else { x = board.clientWidth / 2; y = board.clientHeight / 2 - 40; }
+    const b = document.createElement('div'); b.className = 'bubble';
+    b.textContent = (el ? '' : pname(pid) + ': ') + e.m;
+    b.style.left = x + 'px'; b.style.top = y + 'px';
+    $('#toks').append(b); setTimeout(() => b.remove(), 2900);
+    snd('step');
+  }
+}
+
 // ---------- gifts ----------
 let lastLogKey = null;
 function checkGifts(first) {
