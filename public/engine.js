@@ -669,8 +669,12 @@ export function apply(S, pid, type, a, ctx) {
       if (!l || l.lender !== pid) fail('That loan is gone');
       const v = pl(S, l.borrower);
       if (!v || v.out) fail('That player is already out');
-      S.ko = { by: pid, victim: v.id, t: ctx.now, n: (S.ko?.n || 0) + 1 };
-      bankrupt(S, v, `was eliminated by ${me.name} over an unpaid $${l.owed} loan. Their cities are up for grabs`);
+      const owed = l.owed;
+      S.ko = { by: pid, victim: v.id, t: ctx.now, n: (S.ko?.n || 0) + 1, paid: owed };
+      bankrupt(S, v, `was eliminated by ${me.name} over an unpaid $${owed} loan. Their cities are up for grabs`);
+      // The lender gets back everything still owed on the loan.
+      me.cash += owed;
+      log(S, `${me.name} got their $${owed} back`, pid);
       return;
     }
     case 'bankrupt': { bankrupt(S, me, 'declared bankruptcy'); return; }

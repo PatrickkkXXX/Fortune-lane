@@ -1216,7 +1216,7 @@ $('#loans').onclick = (e) => {
   if (g('lnacc')) return act('loanAccept', { id: g('lnacc') });
   if (g('lndec')) return act('loanDecline', { id: g('lndec') });
   const k = g('kill');
-  if (k) { const l = S.loans.find((x) => x.id === k); confirmBox(`Eliminate ${pname(l?.borrower)}?`, `They're out of the game for good and all their cities go back to the bank for anyone to buy. Their $${l?.owed} debt is wiped.`, () => act('eliminate', { id: k })); }
+  if (k) { const l = S.loans.find((x) => x.id === k); confirmBox(`Eliminate ${pname(l?.borrower)}?`, `They're out of the game for good, all their cities go back to the bank for anyone to buy, and you get the $${l?.owed} they owe you back.`, () => act('eliminate', { id: k })); }
 };
 const seenLoanReq = new Set();
 function checkLoanReqs() {
@@ -1228,7 +1228,7 @@ function checkLoanReqs() {
   offerOpen = null;
   $('#doTitle').innerHTML = `<span class="av" style="display:inline-block;vertical-align:middle;margin-right:8px">${p ? avatarSVG(p.color, p.av, undefined, p.cash < 0 ? 'cry' : '') : ''}</span>${esc(pname(r.by))} asks for a loan`;
   $('#doBody').innerHTML = `<div class="offer"><div class="give"><h3>You lend now</h3><div class="money">$${r.amt}</div></div><div class="get"><h3>They owe you</h3><div class="money">$${loanOwed(r.amt)}</div></div></div>
-    <p class="mute" style="margin:0;font-size:14px">Until they repay, you can eliminate them and their cities go back to the bank.</p>
+    <p class="mute" style="margin:0;font-size:14px">Until they repay, you can eliminate them: you get everything they owe back and their cities go back to the bank.</p>
     <div class="row"><button class="gold" data-lo="acc" data-id="${esc(r.id)}">Lend $${r.amt}</button><button class="alt" data-lo="dec" data-id="${esc(r.id)}">Decline</button><button class="alt" data-lo="later">Decide later</button></div>`;
   $('#dOffer').showModal(); snd('card');
 }
@@ -1248,7 +1248,7 @@ function checkKo(first) {
   if (!A || !V) return;
   board.querySelector('.ko')?.remove();
   const st = document.createElement('div'); st.className = 'ko';
-  st.innerHTML = `<div class="ko-a">${avatarSVG(A.color, A.av)}</div><div class="ko-v">${avatarSVG(V.color, V.av, undefined, 'cry')}</div><div class="ko-hit"></div><div class="ko-txt">K.O.!</div><div class="ko-cap">${esc(A.name)} eliminated ${esc(V.name)}!</div>`;
+  st.innerHTML = `<div class="ko-a">${avatarSVG(A.color, A.av)}</div><div class="ko-v">${avatarSVG(V.color, V.av, undefined, 'cry')}</div><div class="ko-hit"></div><div class="ko-txt">K.O.!</div><div class="ko-cap">${esc(A.name)} eliminated ${esc(V.name)}${ko.paid ? ` and got $${ko.paid} back` : ''}!</div>`;
   board.append(st);
   snd('step'); setTimeout(() => snd('step'), 400); setTimeout(() => { snd('bad'); snd('build'); burstAt(board.clientWidth * .57, board.clientHeight * .45, ['#ffd166', '#ff5a5f', '#fff', V.color]); }, 1750);
   setTimeout(() => { st.remove(); if (V.id === YOU) toast(`${A.name} eliminated you over your unpaid loan`); }, 3900);
