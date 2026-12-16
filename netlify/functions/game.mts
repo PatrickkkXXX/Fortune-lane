@@ -1,8 +1,12 @@
 import type { Config } from "@netlify/functions";
-import { getDatabase } from "@netlify/database";
+import { getStore } from "@netlify/blobs";
 import { apply, tick, newState, publicState, isGameError, GameError, COLORS } from "../../public/engine.js";
 
-const db = getDatabase();
+// Rooms live in Netlify Blobs (available on every Netlify plan).
+// Each room is one JSON blob; every write is a compare-and-swap on its ETag,
+// so simultaneous moves from different players are retried, never lost.
+const rooms = () => getStore({ name: "fortune-lane-rooms", consistency: "strong" });
+const lobbies = () => getStore({ name: "fortune-lane-lobbies", consistency: "strong" });
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -12,38 +16,50 @@ const CODE_RE = /^[a-z0-9]{6}$/;
 const rid = (n: number, abc = "abcdefghijkmnpqrstuvwxyz23456789") =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => abc[b % abc.length]).join("");
 
-type Row = { rev: number; state: any };
+type Room = { rev: number; state: any };
 
-// Run fn on the room's latest state and save it only if nobody else saved in between
-// (row lock + version check). On a collision, re-read and try again, so no player's action is lost.
+async function load(code: string) {
+  const r = await rooms().getWithMetadata(code, { type: "json" });
+  if (!r || !r.data) return null;
+  return { room: r.data as Room, etag: r.etag as string };
+}
+
+// Keep the small "open rooms" index in step with the room.
+async function syncLobby(code: string, S: any) {
+  const store = lobbies();
+  if (S.phase === "lobby" && S.settings.pub) {
+    const host = S.players.find((p: any) => p.id === S.host)?.name || "Host";
+    await store.setJSON(code, { code, host, n: S.players.length, max: S.settings.max, t: Date.now() });
+  } else {
+    await store.delete(code);
+  }
+}
+
+async function save(code: string, room: Room, etag: string | null) {
+  const opts = etag ? { onlyIfMatch: etag } : { onlyIfNew: true };
+  const res = await rooms().setJSON(code, room, { ...opts, metadata: { rev: room.rev } });
+  return res.modified;
+}
+
+// Apply fn to the room's latest state and save it only if nobody saved in between.
 async function mutate(code: string, fn: (S: any) => boolean) {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const client = await db.pool.connect();
-    try {
-      await client.query("BEGIN");
-      const r = await client.query<Row>("SELECT rev, state FROM games WHERE code = $1 FOR UPDATE", [code]);
-      if (!r.rows.length) { await client.query("ROLLBACK"); return null; }
-      const base = r.rows[0].rev;
-      const S = structuredClone(r.rows[0].state);
-      let err: string | null = null;
-      let changed = false;
-      try { changed = fn(S); } catch (e) {
-        if (isGameError(e)) err = (e as Error).message; else throw e;
-      }
-      if (!changed || err) { await client.query("COMMIT"); return { rev: base, S: err ? r.rows[0].state : S, err }; }
-      const u = await client.query(
-        "UPDATE games SET state = $2::jsonb, rev = $3 + 1, phase = $4, pub = $5, updated_at = now() WHERE code = $1 AND rev = $3",
-        [code, JSON.stringify(S), base, S.phase, !!S.settings.pub]
-      );
-      await client.query("COMMIT");
-      if (u.rowCount === 1) return { rev: base + 1, S, err: null };
-    } catch (e) {
-      await client.query("ROLLBACK").catch(() => {});
-      throw e;
-    } finally {
-      client.release();
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const cur = await load(code);
+    if (!cur) return null;
+    const S = structuredClone(cur.room.state);
+    let err: string | null = null;
+    let changed = false;
+    try { changed = fn(S); } catch (e) {
+      if (isGameError(e)) err = (e as Error).message; else throw e;
     }
-    await new Promise((res) => setTimeout(res, 15 + Math.random() * 60 * (attempt + 1)));
+    if (!changed || err) return { rev: cur.room.rev, S: err ? cur.room.state : S, err };
+    const next = { rev: cur.room.rev + 1, state: S };
+    if (await save(code, next, cur.etag)) {
+      const wasListed = cur.room.state.phase === "lobby" && cur.room.state.settings.pub;
+      if (wasListed || (S.phase === "lobby" && S.settings.pub)) await syncLobby(code, S).catch(() => {});
+      return { rev: next.rev, S, err: null };
+    }
+    await new Promise((res) => setTimeout(res, 20 + Math.random() * 40 * (attempt + 1)));
   }
   throw new Error("Room is busy, please try again");
 }
@@ -66,31 +82,24 @@ export default async (req: Request) => {
         const code = rid(6);
         const S = newState(code, pid, b.name, COLORS.includes(b.color) ? b.color : COLORS[0], now, b.av);
         S.keys = { [b.key]: pid };
-        const ins = await db.sql`INSERT INTO games (code, rev, phase, pub, state)
-          VALUES (${code}, 1, 'lobby', false, ${JSON.stringify(S)}::jsonb)
-          ON CONFLICT (code) DO NOTHING RETURNING code`;
-        if (ins.length) {
-          // Tidy up rooms nobody has touched for a week.
-          await db.sql`DELETE FROM games WHERE updated_at < now() - interval '7 days'`;
-          return json({ code });
-        }
+        if (await save(code, { rev: 1, state: S }, null)) return json({ code });
       }
       return json({ error: "Could not create a room, try again" }, 500);
     }
 
     // Open public lobbies
     if (req.method === "GET" && parts[0] === "rooms") {
-      const rows = await db.sql<{ code: string; state: any }>`SELECT code, state FROM games
-        WHERE phase = 'lobby' AND pub = true AND updated_at > now() - interval '3 hours'
-        ORDER BY updated_at DESC LIMIT 20`;
-      return json({
-        rooms: rows.map((r) => ({
-          code: r.code,
-          host: r.state.players.find((p: any) => p.id === r.state.host)?.name || "Host",
-          n: r.state.players.length,
-          max: r.state.settings.max,
-        })),
-      });
+      const store = lobbies();
+      const { blobs } = await store.list();
+      const fresh: any[] = [];
+      for (const { key } of blobs.slice(0, 60)) {
+        const r: any = await store.get(key, { type: "json" });
+        if (!r) continue;
+        if (Date.now() - r.t > 3 * 3600_000) { await store.delete(key).catch(() => {}); continue; }
+        fresh.push(r);
+      }
+      fresh.sort((a, b) => b.t - a.t);
+      return json({ rooms: fresh.slice(0, 20).map(({ code, host, n, max }) => ({ code, host, n, max })) });
     }
 
     // A room: poll or act
@@ -100,10 +109,18 @@ export default async (req: Request) => {
       if (req.method === "GET") {
         const key = url.searchParams.get("key");
         const have = Number(url.searchParams.get("rev") || -1);
-        const rows = await db.sql<Row>`SELECT rev, state FROM games WHERE code = ${code}`;
-        if (!rows.length) return json({ error: "Room not found" }, 404);
-        let { rev, state: S } = rows[0];
-        // The auction clock advances whenever anyone polls.
+        const meta = await rooms().getMetadata(code);
+        if (!meta) return json({ error: "Room not found" }, 404);
+        const sameRev = Number(meta.metadata?.rev) === have;
+        if (sameRev) {
+          // Nothing new. While an auction is running, still check whether its clock ran out.
+          const cur = await load(code);
+          const A = cur?.room.state.auction;
+          if (!(cur && cur.room.state.phase === "playing" && A && Date.now() >= A.end)) return json({ rev: have, now: Date.now(), same: true });
+        }
+        const cur = await load(code);
+        if (!cur) return json({ error: "Room not found" }, 404);
+        let { rev, state: S } = cur.room;
         if (S.phase === "playing" && S.auction && Date.now() >= S.auction.end) {
           const r = await mutate(code, (X) => tick(X, Date.now()));
           if (r) ({ rev, S } = r);

@@ -20,10 +20,10 @@ You need Node.js 20 or newer (https://nodejs.org) and a free Netlify account (ht
    ```
    netlify deploy --prod
    ```
-   When asked, choose **Create & configure a new project**, pick your team and type a project name such as `fortune-lane-yourteam`. Netlify sets up the game database on the first deploy.
+   When asked, choose **Create & configure a new project**, pick your team and type a project name such as `fortune-lane-yourteam`.
 5. Open the address it prints, e.g. `https://fortune-lane-yourteam.netlify.app`.
 
-If the first deploy reports a database permission error, run `netlify deploy` (without `--prod`) once, then `netlify deploy --prod` again.
+Or skip the command line: push this folder to GitHub, then in Netlify choose **Add new project → Import an existing project → GitHub** and pick the repo. Every push then redeploys automatically.
 
 ## Playing
 
@@ -49,11 +49,10 @@ Anyone who opens the link after the game starts can watch. If someone reloads or
 ## How it works
 
 - `public/` — the game page (`index.html`), the shared rules (`engine.js`) and the avatar art (`avatar.js`).
-- `netlify/functions/game.mts` — the server. It checks every move against the rules and saves the room.
-- `netlify/database/migrations/` — the table that stores rooms (Netlify Database / Postgres).
+- `netlify/functions/game.mts` — the server. It checks every move against the rules and saves the room in Netlify Blobs. It works on every Netlify plan, including free, and needs no setup.
 
-Each browser checks for updates about once a second, or every 4 seconds when the tab is in the background. Rooms nobody has touched for 7 days are deleted automatically.
+Each browser checks for updates about once a second, or every 4 seconds when the tab is in the background. Every save checks that nobody else saved in between and retries if they did, so moves made at the same moment are never lost.
 
-## Cost note
+## Usage note
 
-Netlify Database runs on Netlify's credit-based plans, including the free one. A game of 10 players for an hour makes roughly 36,000 small requests. For occasional office games, check your credit usage under **Usage & billing** in the Netlify dashboard after your first session.
+A game of 10 players for an hour makes roughly 36,000 small requests to the site. That is fine for office games on the free plan; you can see your usage under **Usage & billing** in the Netlify dashboard.
