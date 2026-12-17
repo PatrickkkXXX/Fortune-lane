@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fortune Lane</title>
 <meta name="description" content="Fortune Lane is an online property-trading board game for up to 10 players. Open a room, share the link, roll the dice, buy cities, build hotels and out-trade your friends.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#140f26;--panel:#1e1738;--panel2:#271f47;--tile:#2b2350;--line:#3b3168;--ink:#f4f1ff;--mute:#aaa1d0;--acc:#ff5a5f;--sup:#7c6cff;--gold:#ffd166;--r:16px}
 *{box-sizing:border-box;min-width:0}
@@ -293,6 +291,7 @@ dialog::backdrop{background:#0009}
       <div class="invite" style="margin-top:12px">
         <div class="mute" style="font-size:14px;margin-bottom:6px">Invite link: anyone with it can join</div>
         <div class="row" style="flex-wrap:nowrap"><input id="invLink" readonly aria-label="Invite link"><button id="invCopy" class="sm">Copy</button></div>
+        <small class="mute" id="invNote" style="display:block;margin-top:6px;font-size:13px;overflow-wrap:anywhere"></small>
       </div>
     </div>
     <div class="card">
@@ -419,6 +418,15 @@ function enterRoom(c) {
   $('#home').hidden = true; $('#room').hidden = false;
   $('#roomCode').textContent = 'Room ' + c.toUpperCase();
   $('#invLink').value = location.origin + location.pathname + '#' + c;
+  $('#invNote').textContent = '';
+  // Local network mode: swap "localhost" for this computer's network address so workmates can open it.
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    fetch('/api/info').then((r) => r.json()).then((j) => {
+      if (!j.lan?.length || code !== c) return;
+      $('#invLink').value = j.lan[0] + location.pathname + '#' + c;
+      $('#invNote').textContent = j.lan.length > 1 ? `If that link doesn't open for them, try: ${j.lan.slice(1).map((u) => u + '/#' + c).join('  or  ')}` : 'Workmates must be on the same Wi-Fi or office network as this computer.';
+    }).catch(() => {});
+  }
   $('#feed').innerHTML = ''; feedSig = '';
   document.title = 'Fortune Lane · ' + c.toUpperCase();
   status('Connecting…');

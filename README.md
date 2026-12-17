@@ -25,6 +25,22 @@ You need Node.js 20 or newer (https://nodejs.org) and a free Netlify account (ht
 
 Or skip the command line: push this folder to GitHub, then in Netlify choose **Add new project → Import an existing project → GitHub** and pick the repo. Every push then redeploys automatically.
 
+## Play on your local network (no internet needed)
+
+One computer runs the game; everyone else on the **same Wi-Fi or office network** joins from their browser. Nothing goes to the internet.
+
+**One-time setup on the computer that hosts:** install Node.js (LTS) from https://nodejs.org.
+
+**Every time you play:**
+1. On the host computer, double-click **start-local.bat** (Windows) or run `./start-local.sh` (Mac/Linux). A black window opens and the game opens in your browser.
+2. The first time, Windows asks whether to allow Node.js on networks: tick **Private networks** and press **Allow**. Otherwise workmates can't connect.
+3. Create a room and press **Copy** next to the invite link. In local mode the link uses this computer's network address (like `http://192.168.1.23:3000/#abc123`), not "localhost".
+4. Send the link to your workmates. They open it in any browser on the same network.
+
+Keep the black window open while you play; closing it stops the game. Games are saved in `local/rooms.json`, so if you restart, everyone just reopens their link and carries on.
+
+If the link doesn't open for workmates: check they're on the same network (not guest Wi-Fi), that you allowed Node.js through the firewall, and try the other address shown under the invite link.
+
 ## Playing
 
 1. Open your site, make your avatar, type your name and press **Create a room**.
@@ -66,7 +82,8 @@ Anyone who opens the link after the game starts can watch. If someone reloads or
 
 ## How it works
 
-- `public/` — the game page (`index.html`), the shared rules (`engine.js`) and the avatar art (`avatar.js`).
+- `public/` — the game page (`index.html`), the shared rules (`engine.js`), the avatar art (`avatar.js`) and the fonts.
+- `local/server.mjs` — the local network server (same rules, no internet). Started by `start-local.bat` / `start-local.sh`.
 - `netlify/functions/game.mts` — the server. It checks every move against the rules and saves the room in Netlify Blobs. It works on every Netlify plan, including free, and needs no setup.
 
 Each browser checks for updates about once a second, or every 4 seconds when the tab is in the background. Every save checks that nobody else saved in between and retries if they did, so moves made at the same moment are never lost.
