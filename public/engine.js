@@ -92,6 +92,14 @@ const pl = (S, id) => S.players.find((p) => p.id === id);
 export const alive = (S) => S.players.filter((p) => !p.out);
 export const unmortCost = (i) => Math.ceil((T[i].p / 2) * 1.1);
 
+// Fun stats for the end-of-game awards. They never change the rules.
+const STAT0 = { rentIn: 0, rentOut: 0, bought: 0, built: 0, laps: 0, jail: 0, dbl: 0, cards: 0, trades: 0, thrown: 0, hit: 0 };
+export function stat(S, pid, k, n = 1) {
+  if (!pid) return;
+  S.stats ||= {};
+  const st = (S.stats[pid] ||= { ...STAT0 });
+  st[k] = (st[k] || 0) + n;
+}
 function log(S, m, p) {
   S.log.push({ m, p: p ?? null, t: S.now });
   if (S.log.length > 80) S.log.splice(0, S.log.length - 80);
@@ -185,18 +193,19 @@ function pay(S, from, to, amt, pot) {
 function sendJail(S, p) {
   p.pos = 10; p.jail = 1; p.jt = 0;
   log(S, `${p.name} goes to prison`, p.id);
+  stat(S, p.id, 'jail');
   const cur = S.players[S.turn.i];
   if (cur === p) { S.turn.again = false; S.turn.dbl = 0; S.turn.stage = 'done'; }
 }
 
 function moveTo(S, p, target, ctx) {
-  if (target < p.pos) { p.cash += START_PAY; log(S, `${p.name} passed Start and collected $${START_PAY}`, p.id); }
+  if (target < p.pos) { p.cash += START_PAY; stat(S, p.id, 'laps'); log(S, `${p.name} passed Start and collected $${START_PAY}`, p.id); }
   p.pos = target;
   land(S, p, ctx);
 }
 function moveBy(S, p, steps, ctx) {
   const to = (p.pos + steps) % 40;
-  if (to < p.pos) { p.cash += START_PAY; log(S, `${p.name} passed Start and collected $${START_PAY}`, p.id); }
+  if (to < p.pos) { p.cash += START_PAY; stat(S, p.id, 'laps'); log(S, `${p.name} passed Start and collected $${START_PAY}`, p.id); }
   p.pos = to;
   land(S, p, ctx);
 }
@@ -264,6 +273,7 @@ function land(S, p, ctx) {
     if (t.t === 'util' && ctx.utilMult) r = ctx.dice * ctx.utilMult;
     if (t.t === 'air' && ctx.airMult) r *= ctx.airMult;
     log(S, `${p.name} paid $${r} rent to ${owner.name} for ${t.n}`, p.id);
+    stat(S, p.id, 'rentOut', r); stat(S, owner.id, 'rentIn', r);
     pay(S, p, owner, r);
   } else if (t.t === 'tax') {
     log(S, `${p.name} paid $${t.a} ${t.n.toLowerCase()}`, p.id);
@@ -276,6 +286,7 @@ function land(S, p, ctx) {
     const deck = t.t === 'chance' ? CHANCE : CHEST;
     const [text, fx] = deck[Math.floor(ctx.rnd() * deck.length)];
     S.turn.card = { d: t.t, m: text };
+    stat(S, p.id, 'cards');
     log(S, `${p.name} drew ${t.n}: ${text}`, p.id);
     fx(S, p, ctx);
   }
@@ -332,6 +343,7 @@ function endAuction(S) {
   if (w && !w.out && w.cash >= a.bid && !S.props[a.tile]) {
     w.cash -= a.bid; S.props[a.tile] = { o: w.id, h: 0, m: false };
     log(S, `${w.name} won ${T[a.tile].n} at auction for $${a.bid}`, w.id);
+    stat(S, w.id, 'bought');
   } else log(S, `Nobody bought ${T[a.tile].n}`);
   finishBuy(S);
 }
@@ -402,6 +414,7 @@ export function apply(S, pid, type, a, ctx) {
       S.throwT[pid] = ctx.now;
       S.throwN = (S.throwN || 0) + 1;
       S.throws = [...(S.throws || []), { n: S.throwN, from: pid, to: v.id, item: a.item, t: ctx.now }].slice(-12);
+      stat(S, pid, 'thrown'); stat(S, v.id, 'hit');
       return;
     }
     case 'chat': {
@@ -485,7 +498,7 @@ export function apply(S, pid, type, a, ctx) {
         if (S.settings.randomOrder) {
           for (let i = S.players.length - 1; i > 0; i--) { const j = Math.floor(ctx.rnd() * (i + 1)); [S.players[i], S.players[j]] = [S.players[j], S.players[i]]; }
         }
-        Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], loans: [], loanReqs: [], ko: null, auction: null, winner: null, paused: null });
+        Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], loans: [], loanReqs: [], ko: null, auction: null, winner: null, paused: null, stats: {} });
         S.turn = { i: 0, stage: 'roll', dbl: 0, again: false, dice: [3, 4], tile: null, roll: 0, card: null, n: 1 };
         S.botAt = ctx.now + 2500;
         S.turnAt = ctx.now;
@@ -522,6 +535,7 @@ export function apply(S, pid, type, a, ctx) {
       const dbl = d1 === d2, sum = d1 + d2;
       S.turn.dice = [d1, d2]; S.turn.roll = (S.turn.roll || 0) + 1; S.turn.card = null; S.turn.stage = 'moved';
       log(S, `${me.name} rolled ${d1} + ${d2}${dbl ? ' (doubles)' : ''}`, pid);
+      if (dbl) stat(S, pid, 'dbl');
       const c = { dice: sum, rnd: ctx.rnd };
       if (me.jail) {
         if (dbl) { me.jail = 0; me.jt = 0; S.turn.again = false; log(S, `${me.name} rolled out of prison`, pid); moveBy(S, me, sum, c); }
@@ -551,6 +565,7 @@ export function apply(S, pid, type, a, ctx) {
       if (me.cash < t.p) fail('Not enough cash');
       me.cash -= t.p; S.props[i] = { o: pid, h: 0, m: false };
       log(S, `${me.name} bought ${t.n} for $${t.p}`, pid);
+      stat(S, pid, 'bought');
       finishBuy(S);
       return;
     }
@@ -612,7 +627,7 @@ export function apply(S, pid, type, a, ctx) {
       const err = { build: buildCheck, sell: sellCheck, mort: mortCheck, unmort: unmortCheck }[type](S, pid, i);
       if (err) fail(err);
       const pr = S.props[i];
-      if (type === 'build') { me.cash -= GRP[t.g].h; pr.h++; log(S, `${me.name} built ${pr.h === 5 ? 'a hotel' : 'a house'} in ${t.n}`, pid); }
+      if (type === 'build') { me.cash -= GRP[t.g].h; pr.h++; stat(S, pid, 'built'); log(S, `${me.name} built ${pr.h === 5 ? 'a hotel' : 'a house'} in ${t.n}`, pid); }
       if (type === 'sell') { me.cash += GRP[t.g].h / 2; pr.h--; log(S, `${me.name} sold a building in ${t.n}`, pid); }
       if (type === 'mort') { me.cash += t.p / 2; pr.m = true; log(S, `${me.name} mortgaged ${t.n} for $${t.p / 2}`, pid); }
       if (type === 'unmort') { me.cash -= unmortCost(i); pr.m = false; log(S, `${me.name} paid off the mortgage on ${t.n}`, pid); }
@@ -652,6 +667,7 @@ export function apply(S, pid, type, a, ctx) {
       for (const i of tr.get.props) S.props[i].o = A.id;
       S.trades = S.trades.filter((x) => x !== tr);
       log(S, `${B.name} accepted a trade from ${A.name}`, pid);
+      stat(S, A.id, 'trades'); stat(S, B.id, 'trades');
       if (B.cash < 0) log(S, `${B.name} is $${-B.cash} in debt`, pid);
       return;
     }

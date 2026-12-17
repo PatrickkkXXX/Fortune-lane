@@ -68,6 +68,10 @@ No one else around? As host, press **+ Add bot** in the lobby. Bots roll, buy, b
 
 **Throw things:** under the reactions, pick an egg, tomato, cream pie, snowball, heart or confetti, then pick a player. It flies across the board and splats on their character. Everyone sees it.
 
+**Effects:** coins fly when rent is paid (big rents shake the board), PAYDAY when you pass Start, DOUBLES, BUSTED with prison bars, JACKPOT at Vacation, SOLD at auctions, fireworks for hotels, characters crumbling when bankrupt, confetti rain for the winner, and your board edge glows on your turn.
+
+**Awards:** when the game ends, everyone sees who won Landlord, Most generous tenant, Property hunter, Master builder, Globetrotter, Jailbird, Lucky dice, Deal maker, Best aim and Most splatted.
+
 **Pause:** the host can press **Pause** (next to the room code). Everything freezes, including the turn timer, auctions and bots, until the host presses **Resume**. Chat and reactions still work.
 
 **Voice:** when it's your turn, your computer says "it's your turn, roll the dice!" using its built-in voice (works offline too).
