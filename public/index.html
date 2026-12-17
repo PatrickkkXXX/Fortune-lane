@@ -245,6 +245,18 @@ button.kill{background:#c81e3a;color:#fff}
 .pausebox{position:absolute;inset:0;z-index:8;border-radius:2.4cqi;background:#0d0820cc;backdrop-filter:blur(3px);display:grid;place-content:center;justify-items:center;gap:1.6cqi;text-align:center;animation:evIn .3s ease-out}
 .pausebox h2{font:700 max(28px,6cqi) Fredoka,Nunito,system-ui,sans-serif;color:var(--gold)}.pausebox p{margin:0;color:var(--mute);font-size:max(14px,1.8cqi)}
 .pausebox .pz{width:max(48px,8cqi);height:max(48px,8cqi);display:flex;gap:22%;justify-content:center}.pausebox .pz i{width:30%;background:var(--gold);border-radius:6px;animation:pulse2 1.6s ease-in-out infinite}
+.trow{display:flex;gap:1cqi;align-items:center;flex-wrap:wrap;justify-content:center}
+.throws{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.throws>span{font-size:13px;color:var(--mute);margin-right:2px}
+.throws button{width:40px;height:40px;min-height:40px;padding:4px;border-radius:12px;background:var(--panel2)}.throws button.sel{background:var(--sup);outline:2px solid #fff}.throws button svg{width:100%;height:100%}
+.tpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;background:#0006;border-radius:12px}.tpick b{flex-basis:100%;font-size:13px}
+.tpick button{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 4px;font-size:13px;border-radius:99px;background:var(--panel2);color:var(--ink)}.tpick .av{width:28px;height:28px}
+.proj{position:absolute;width:4.5cqi;height:4.5cqi;min-width:22px;min-height:22px;margin:-2.25cqi 0 0 -2.25cqi;pointer-events:none;z-index:8;filter:drop-shadow(0 .4cqi .5cqi #000a)}.proj svg{width:100%;height:100%}
+.splat{position:absolute;width:7cqi;height:7cqi;min-width:34px;min-height:34px;transform:translate(-50%,-60%) scale(0);pointer-events:none;z-index:7;animation:splat 3.2s cubic-bezier(.3,1.6,.5,1) forwards}.splat svg{width:100%;height:100%}
+@keyframes splat{0%{transform:translate(-50%,-60%) scale(0)}10%{transform:translate(-50%,-60%) scale(1.15)}18%{transform:translate(-50%,-60%) scale(1)}75%{opacity:1;transform:translate(-50%,-45%) scale(1,1.1)}100%{opacity:0;transform:translate(-50%,-30%) scale(.95,1.2)}}
+.tok.hit svg{animation:hitwob .6s ease-out}
+@keyframes hitwob{0%{transform:scale(1)}20%{transform:scale(1.25,.7)}45%{transform:scale(.85,1.15) rotate(-8deg)}70%{transform:scale(1.05,.95) rotate(5deg)}100%{transform:none}}
+.floatheart{position:absolute;width:3cqi;height:3cqi;min-width:14px;min-height:14px;pointer-events:none;z-index:7;animation:fheart 1.6s ease-out forwards}
+@keyframes fheart{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),-260%) scale(1.2);opacity:0}}
 .offer{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .offer>div{background:var(--panel2);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
 .offer h3{margin:0;font-size:16px}.offer .get{border:2px solid #5df29a}.offer .give{border:2px solid var(--acc)}
@@ -280,7 +292,10 @@ dialog::backdrop{background:#0009}
 .tcols input[type=checkbox]{width:20px;height:20px;min-height:0}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#1c1438;font-weight:800;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px #0008;z-index:50;max-width:92vw}
 .status{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:6px 14px;border-radius:99px;font-weight:800;font-size:14px;z-index:40}
-@media(min-width:1241px){.mid{position:sticky;top:16px;z-index:1}}
+@media(min-width:1241px){.mid{position:sticky;top:16px;z-index:1}
+#leftCol{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+#leftCol>.card:last-child{flex:1;min-height:0;display:flex;flex-direction:column}
+#leftCol .feed{flex:1;height:auto;min-height:120px}}
 @media(max-width:1240px){#room{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mid{grid-column:1/-1;order:-1}}
 #mobAct{display:none}
 @media(max-width:720px){#room{grid-template-columns:1fr;padding:8px}.tcols{grid-template-columns:1fr}.bw{width:100%}
@@ -301,6 +316,8 @@ dialog::backdrop{background:#0009}
       <h3>Chat &amp; game log</h3>
       <div class="feed" id="feed" aria-live="polite"></div>
       <div class="emotes" id="emotes" aria-label="Quick reactions"></div>
+      <div class="throws" id="throws" aria-label="Throw something at a player"></div>
+      <div class="tpick" id="tpick" hidden></div>
       <form class="chatf" id="chatForm"><input id="chatIn" maxlength="240" placeholder="Say something" aria-label="Chat message" autocomplete="off"><button class="sm" style="min-height:44px">Send</button></form>
     </div>
   </div>
@@ -354,7 +371,7 @@ dialog::backdrop{background:#0009}
 
 <script type="module">
 import { avatarSVG, AV_NAMES, randomAv, photoToDataURL } from './avatar.js';
-import { canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
+import { THROWS, EXTEND_MAX, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -748,7 +765,9 @@ function render(first) {
   checkLoanReqs();
   checkGifts(first);
   checkEmotes(first);
+  checkThrows(first);
   checkKo(first);
+  if (throwItem) renderThrowPick();
   clearTimeout(afterAnimT);
   afterAnimT = setTimeout(() => { updateTiles(first); renderCenter(); renderUps(); placeTokens(); }, wait);
   effects(first, wait);
@@ -865,7 +884,10 @@ function renderCenter() {
     if (S.turn.card) h += `<div class="cardpop"><small>${S.turn.card.d === 'chance' ? 'Surprise' : 'Treasure'}</small>${esc(S.turn.card.m)}</div>`;
     const ev = [...S.log].reverse().find((x) => !/ rolled \d/.test(x.m) && !/ drew /.test(x.m));
     if (ev && !S.turn.card && !S.auction) h += `<div class="ev">${esc(ev.m)}</div>`;
-    if ((S.settings.timer ?? 60) && cur && !cur.bot && !S.auction) h += `<div class="timer" id="turnT"></div>`;
+    if ((S.settings.timer ?? 60) && cur && !cur.bot && !S.auction) {
+      const canExt = cur.id === YOU && !S.paused && (S.turn.ext || 0) < EXTEND_MAX;
+      h += `<div class="trow"><div class="timer" id="turnT"></div>${canExt ? `<button class="sm alt" data-a="extend" ${busy ? 'disabled' : ''}>+1 min (${EXTEND_MAX - (S.turn.ext || 0)} left)</button>` : ''}</div>`;
+    }
     if (m && !m.out && m.cash < 0) {
       const own = Object.keys(S.props).map(Number).filter((i) => S.props[i].o === YOU);
       const sells = own.filter((i) => !sellCheck(S, YOU, i)).sort((a, b) => S.props[b].h - S.props[a].h);
@@ -1133,6 +1155,81 @@ function confirmBox(title, text, yes) {
   $('#dcYes').onclick = () => { $('#dConfirm').close(); yes(); };
   $('#dConfirm').showModal();
 }
+// ---------- throwables ----------
+const ITEM = {
+  egg: { n: 'an egg', svg: '<svg viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="12" ry="15" fill="#fffaf0" stroke="#1c1438" stroke-width="2.5"/><ellipse cx="15" cy="16" rx="3" ry="5" fill="#fff" opacity=".9"/></svg>', splat: '<svg viewBox="0 0 60 60"><path d="M30 6c6 0 7 8 13 8s11 6 8 12 3 10-2 15-6 13-13 12-10 4-16 0-13-2-13-9-7-10-4-16 3-13 9-14 12-8 18-8z" fill="#fffdf2" stroke="#1c1438" stroke-width="2"/><circle cx="30" cy="31" r="10" fill="#ffc21a"/><circle cx="27" cy="28" r="3" fill="#fff6" /></svg>', c: ['#ffc21a', '#fffdf2'] },
+  tomato: { n: 'a tomato', svg: '<svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="14" fill="#e8322b" stroke="#1c1438" stroke-width="2.5"/><path d="M20 9l-6-3 4 5-7 1 8 2 1 5 1-5 8-2-7-1 4-5z" fill="#2fb36a" stroke="#1c1438" stroke-width="1.5"/><ellipse cx="14" cy="19" rx="3" ry="4" fill="#fff" opacity=".4"/></svg>', splat: '<svg viewBox="0 0 60 60"><path d="M30 5c5 4 9 0 13 6s9 3 10 10-2 9 2 14-4 10-9 13-6 8-13 6-9 4-14-1-11-4-11-11 3-9-1-14 2-11 8-13 6-8 15-10z" fill="#e8322b" stroke="#1c1438" stroke-width="2"/><g fill="#ffd8a0"><ellipse cx="22" cy="26" rx="2" ry="3"/><ellipse cx="36" cy="24" rx="2" ry="3"/><ellipse cx="30" cy="36" rx="2" ry="3"/><ellipse cx="40" cy="36" rx="2" ry="3"/></g></svg>', c: ['#e8322b', '#2fb36a'] },
+  pie: { n: 'a cream pie', svg: '<svg viewBox="0 0 40 40"><path d="M5 22h30l-4 10H9z" fill="#c98a4b" stroke="#1c1438" stroke-width="2.5" stroke-linejoin="round"/><path d="M5 22c0-8 7-12 15-12s15 4 15 12z" fill="#fff" stroke="#1c1438" stroke-width="2.5"/><circle cx="20" cy="10" r="3" fill="#e8322b" stroke="#1c1438" stroke-width="1.5"/></svg>', splat: '<svg viewBox="0 0 60 60"><path d="M30 4c7 2 8 9 15 9s10 8 7 14 5 11 0 16-8 12-15 12-9 4-15 0-14-3-14-10-8-9-4-15 0-13 7-15 12-12 19-11z" fill="#fff" stroke="#1c1438" stroke-width="2"/><circle cx="31" cy="22" r="4" fill="#e8322b"/><path d="M14 40q6 4 10 0M34 44q6 3 10-1" stroke="#c98a4b" stroke-width="3" fill="none" stroke-linecap="round"/></svg>', c: ['#fff', '#c98a4b'] },
+  snowball: { n: 'a snowball', svg: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#f2f8ff" stroke="#1c1438" stroke-width="2.5"/><circle cx="14" cy="15" r="3" fill="#cfe4ff"/><circle cx="25" cy="25" r="2" fill="#cfe4ff"/></svg>', splat: '<svg viewBox="0 0 60 60"><path d="M30 8c6 1 9 7 15 7s8 7 7 12 6 8 2 13-7 10-13 11-8 4-13 2-11-2-13-8-8-7-5-13 1-11 7-14 7-10 13-10z" fill="#f2f8ff" stroke="#1c1438" stroke-width="2"/><g fill="#cfe4ff"><circle cx="22" cy="25" r="3"/><circle cx="37" cy="30" r="4"/><circle cx="28" cy="40" r="2.5"/></g></svg>', c: ['#f2f8ff', '#cfe4ff'] },
+  heart: { n: 'a heart', svg: '<svg viewBox="0 0 40 40"><path d="M20 34S5 25 5 14a8 8 0 0 1 15-4 8 8 0 0 1 15 4c0 11-15 20-15 20z" fill="#ff4f8b" stroke="#1c1438" stroke-width="2.5"/><ellipse cx="12" cy="14" rx="2.5" ry="3.5" fill="#fff" opacity=".5"/></svg>', c: ['#ff4f8b', '#ff9ac0', '#fff'] },
+  confetti: { n: 'confetti', svg: '<svg viewBox="0 0 40 40"><path d="M8 34l8-20 12 12z" fill="#ffd166" stroke="#1c1438" stroke-width="2.5" stroke-linejoin="round"/><g stroke-width="3" stroke-linecap="round"><path d="M24 8l2-4" stroke="#ff5a5f"/><path d="M30 14l5-2" stroke="#2ec4f1"/><path d="M28 6l4 2" stroke="#4cd97b"/><path d="M33 21l4 1" stroke="#a56bff"/></g></svg>', c: COLORS },
+};
+let throwItem = null;
+$('#throws').innerHTML = '<span>Throw:</span>' + THROWS.map((k) => `<button data-item="${k}" title="Throw ${ITEM[k].n}" aria-label="Throw ${ITEM[k].n}">${ITEM[k].svg}</button>`).join('');
+$('#throws').onclick = (e) => {
+  const k = e.target.closest('[data-item]')?.dataset.item; if (!k) return;
+  if (!S || S.phase !== 'playing') return toast('You can throw things once the game starts');
+  if (!me() || me().out) return toast('Join the game to throw things');
+  throwItem = throwItem === k ? null : k;
+  renderThrowPick();
+};
+function renderThrowPick() {
+  const box = $('#tpick');
+  document.querySelectorAll('#throws [data-item]').forEach((b) => b.classList.toggle('sel', b.dataset.item === throwItem));
+  const targets = throwItem && S ? S.players.filter((p) => !p.out && p.id !== YOU) : [];
+  box.hidden = !targets.length;
+  if (!targets.length) return;
+  setHTML(box, `<b>Throw ${ITEM[throwItem].n} at…</b>` + targets.map((p) => `<button data-at="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av)}</span>${esc(p.name)}</button>`).join(''));
+}
+$('#tpick').onclick = (e) => {
+  const to = e.target.closest('[data-at]')?.dataset.at; if (!to || !throwItem) return;
+  const item = throwItem;
+  api('g/' + code, { key: KEY, type: 'throw', a: { to, item } }).then((j) => { if (j.error) toast(j.error); accept(j); });
+};
+let lastThrowN = null;
+function checkThrows(first) {
+  const list = S.throws || [];
+  if (first || lastThrowN === null) { lastThrowN = S.throwN || 0; return; }
+  for (const t of list) {
+    if (t.n <= lastThrowN) continue;
+    if (Date.now() + OFF - t.t < 8000) flyThrow(t);
+  }
+  lastThrowN = S.throwN || lastThrowN;
+}
+function flyThrow(t) {
+  const fromEl = tokEl(t.from), toEl = tokEl(t.to), it = ITEM[t.item];
+  if (!toEl || !it) return;
+  const pos = (el) => [parseFloat(el.style.left), parseFloat(el.style.top) - el.offsetHeight * .3];
+  const [tx, ty] = pos(toEl);
+  const [fx, fy] = fromEl ? pos(fromEl) : [board.clientWidth / 2, board.clientHeight / 2];
+  const pr = document.createElement('div'); pr.className = 'proj'; pr.innerHTML = it.svg;
+  pr.style.left = fx + 'px'; pr.style.top = fy + 'px';
+  $('#toks').append(pr);
+  snd('step');
+  const lift = Math.max(80, Math.hypot(tx - fx, ty - fy) * .45);
+  const dur = reduceMotion() ? 10 : 750;
+  const anim = pr.animate([
+    { transform: 'translate(0,0) rotate(0) scale(.8)' },
+    { transform: `translate(${(tx - fx) / 2}px, ${(ty - fy) / 2 - lift}px) rotate(360deg) scale(1.3)` },
+    { transform: `translate(${tx - fx}px, ${ty - fy}px) rotate(720deg) scale(1)` },
+  ], { duration: dur, easing: 'cubic-bezier(.3,.1,.5,1)' });
+  anim.onfinish = () => {
+    pr.remove();
+    const el = tokEl(t.to); if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+    if (t.item === 'heart') {
+      for (let k = 0; k < 6; k++) { const h = document.createElement('div'); h.className = 'floatheart'; h.innerHTML = it.svg; h.style.left = tx + 'px'; h.style.top = ty + 'px'; h.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); h.style.animationDelay = k * 90 + 'ms'; $('#toks').append(h); setTimeout(() => h.remove(), 2000); }
+      snd('coin');
+    } else if (t.item === 'confetti') { burstAt(tx, ty, it.c); burstAt(tx, ty, it.c); snd('buy'); }
+    else {
+      const sp = document.createElement('div'); sp.className = 'splat'; sp.innerHTML = it.splat;
+      sp.style.left = tx + 'px'; sp.style.top = ty + 'px'; $('#toks').append(sp); setTimeout(() => sp.remove(), 3300);
+      burstAt(tx, ty, it.c); snd('pay');
+    }
+    const thrower = pname(t.from), target = pname(t.to);
+    fxAt(tx, ty - 30, t.to === YOU ? `${thrower} got you!` : `${thrower} → ${target}`, 'info');
+  };
+}
+
 // ---------- quick reactions ----------
 $('#emotes').innerHTML = EMOTES.map((m) => `<button data-em="${esc(m)}">${esc(m)}</button>`).join('');
 $('#emotes').onclick = (e) => {

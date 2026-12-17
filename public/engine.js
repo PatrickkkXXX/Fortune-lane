@@ -67,6 +67,8 @@ export const DEF = {
 };
 export const CASH_OPTS = [1000, 1500, 2000, 2500, 3000];
 export const TIMER_OPTS = [0, 30, 60, 90, 120];
+export const THROWS = ['egg', 'tomato', 'pie', 'snowball', 'heart', 'confetti'];
+export const EXTEND_MAX = 2;
 export const EMOTES = ['Nice!', 'Noooo!', 'Pay up!', 'GG', 'Hurry up!', 'So lucky!', 'Ouch', 'Thanks!', 'Haha', 'Deal?'];
 export const BOT_NAMES = ['Botty', 'Robo Rita', 'Chip', 'Pixel', 'Gizmo', 'Bolt', 'Nova', 'Sprocket', 'Ziggy'];
 export const LOAN_RATE = 0.1, LOAN_MAX = 5000;
@@ -363,7 +365,7 @@ export function apply(S, pid, type, a, ctx) {
   a = a && typeof a === 'object' ? a : {};
   S.now = ctx.now;
   const me = pl(S, pid);
-  if (S.phase === 'playing' && !S.paused && S.turn && S.players[S.turn.i]?.id === pid && !['emote', 'chat', 'pause', 'resume', 'setCash', 'avatar'].includes(type)) S.turnAt = ctx.now;
+  if (S.phase === 'playing' && !S.paused && S.turn && S.players[S.turn.i]?.id === pid && !['emote', 'chat', 'pause', 'resume', 'setCash', 'avatar', 'throw', 'extend'].includes(type)) S.turnAt = ctx.now;
   const host = S.host === pid;
 
   // ---- lobby & general ----
@@ -385,6 +387,19 @@ export function apply(S, pid, type, a, ctx) {
       S.emotes ||= {};
       if (S.emotes[pid] && ctx.now - S.emotes[pid].t < 1200) fail('Slow down a little');
       S.emotes[pid] = { m: a.m, t: ctx.now };
+      return;
+    }
+    case 'throw': {
+      if (!me || me.out) fail('Join the game to throw things');
+      if (S.phase !== 'playing') fail('Throwing starts when the game does');
+      const v = pl(S, a.to);
+      if (!v || v.out || v === me) fail('Pick another player');
+      if (!THROWS.includes(a.item)) fail('Unknown item');
+      S.throwT ||= {};
+      if (ctx.now - (S.throwT[pid] || 0) < 1500) fail('Reloading… wait a second');
+      S.throwT[pid] = ctx.now;
+      S.throwN = (S.throwN || 0) + 1;
+      S.throws = [...(S.throws || []), { n: S.throwN, from: pid, to: v.id, item: a.item, t: ctx.now }].slice(-12);
       return;
     }
     case 'chat': {
@@ -579,6 +594,15 @@ export function apply(S, pid, type, a, ctx) {
       if (me.cards < 1) fail('You have no free pass');
       me.cards--; me.jail = 0; me.jt = 0;
       log(S, `${me.name} used a free pass to leave prison`, pid);
+      return;
+    }
+    case 'extend': {
+      if (!myTurn) fail('You can only add time on your own turn');
+      if (!(turnSecs(S) > 0)) fail('The turn timer is off');
+      if ((S.turn.ext || 0) >= EXTEND_MAX) fail(`You already added ${EXTEND_MAX} extra minutes this turn`);
+      S.turn.ext = (S.turn.ext || 0) + 1;
+      S.turnAt = (S.turnAt || ctx.now) + 60000;
+      log(S, `${me.name} added 1 minute to their turn`, pid);
       return;
     }
     case 'build': case 'sell': case 'mort': case 'unmort': {

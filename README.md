@@ -64,6 +64,10 @@ No one else around? As host, press **+ Add bot** in the lobby. Bots roll, buy, b
 
 **More:** quick reactions (speech bubbles over your character), a crown on the richest player by net worth, the host can quietly edit anyone's money (no announcement), and a trade pop-up when someone sends you an offer.
 
+**Need more time?** On your turn, press **+1 min** next to the countdown (up to twice per turn), handy while negotiating a trade.
+
+**Throw things:** under the reactions, pick an egg, tomato, cream pie, snowball, heart or confetti, then pick a player. It flies across the board and splats on their character. Everyone sees it.
+
 **Pause:** the host can press **Pause** (next to the room code). Everything freezes, including the turn timer, auctions and bots, until the host presses **Resume**. Chat and reactions still work.
 
 **Voice:** when it's your turn, your computer says "it's your turn, roll the dice!" using its built-in voice (works offline too).
