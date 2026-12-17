@@ -69,6 +69,8 @@ export const CASH_OPTS = [1000, 1500, 2000, 2500, 3000];
 export const TIMER_OPTS = [0, 30, 60, 90, 120];
 export const THROWS = ['egg', 'tomato', 'pie', 'snowball', 'heart', 'confetti'];
 export const EXTEND_MAX = 2;
+// Players in debt get extra time to negotiate a way out.
+export const extendLimit = (p) => EXTEND_MAX + (p && p.cash < 0 ? 2 : 0);
 export const EMOTES = ['Nice!', 'Noooo!', 'Pay up!', 'GG', 'Hurry up!', 'So lucky!', 'Ouch', 'Thanks!', 'Haha', 'Deal?'];
 export const BOT_NAMES = ['Botty', 'Robo Rita', 'Chip', 'Pixel', 'Gizmo', 'Bolt', 'Nova', 'Sprocket', 'Ziggy'];
 export const LOAN_RATE = 0.1, LOAN_MAX = 5000;
@@ -599,7 +601,7 @@ export function apply(S, pid, type, a, ctx) {
     case 'extend': {
       if (!myTurn) fail('You can only add time on your own turn');
       if (!(turnSecs(S) > 0)) fail('The turn timer is off');
-      if ((S.turn.ext || 0) >= EXTEND_MAX) fail(`You already added ${EXTEND_MAX} extra minutes this turn`);
+      if ((S.turn.ext || 0) >= extendLimit(me)) fail(`You already added ${extendLimit(me)} extra minutes this turn`);
       S.turn.ext = (S.turn.ext || 0) + 1;
       S.turnAt = (S.turnAt || ctx.now) + 60000;
       log(S, `${me.name} added 1 minute to their turn`, pid);
@@ -644,12 +646,13 @@ export function apply(S, pid, type, a, ctx) {
       if (err) { S.trades = S.trades.filter((x) => x !== tr); fail(err); }
       const A = pl(S, tr.from), B = me;
       if (A.cash < tr.give.cash) fail(`${A.name} no longer has $${tr.give.cash}`);
-      if (B.cash < tr.get.cash) fail('You do not have enough cash');
+      // The receiver may accept even when it puts (or keeps) them in debt.
       A.cash += tr.get.cash - tr.give.cash; B.cash += tr.give.cash - tr.get.cash;
       for (const i of tr.give.props) S.props[i].o = B.id;
       for (const i of tr.get.props) S.props[i].o = A.id;
       S.trades = S.trades.filter((x) => x !== tr);
       log(S, `${B.name} accepted a trade from ${A.name}`, pid);
+      if (B.cash < 0) log(S, `${B.name} is $${-B.cash} in debt`, pid);
       return;
     }
     case 'tDecline': {

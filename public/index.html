@@ -371,7 +371,7 @@ dialog::backdrop{background:#0009}
 
 <script type="module">
 import { avatarSVG, AV_NAMES, randomAv, photoToDataURL } from './avatar.js';
-import { THROWS, EXTEND_MAX, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
+import { THROWS, EXTEND_MAX, extendLimit, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -885,8 +885,8 @@ function renderCenter() {
     const ev = [...S.log].reverse().find((x) => !/ rolled \d/.test(x.m) && !/ drew /.test(x.m));
     if (ev && !S.turn.card && !S.auction) h += `<div class="ev">${esc(ev.m)}</div>`;
     if ((S.settings.timer ?? 60) && cur && !cur.bot && !S.auction) {
-      const canExt = cur.id === YOU && !S.paused && (S.turn.ext || 0) < EXTEND_MAX;
-      h += `<div class="trow"><div class="timer" id="turnT"></div>${canExt ? `<button class="sm alt" data-a="extend" ${busy ? 'disabled' : ''}>+1 min (${EXTEND_MAX - (S.turn.ext || 0)} left)</button>` : ''}</div>`;
+      const canExt = cur.id === YOU && !S.paused && (S.turn.ext || 0) < extendLimit(cur);
+      h += `<div class="trow"><div class="timer" id="turnT"></div>${canExt ? `<button class="sm alt" data-a="extend" ${busy ? 'disabled' : ''}>+1 min (${extendLimit(cur) - (S.turn.ext || 0)} left)</button>` : ''}</div>`;
     }
     if (m && !m.out && m.cash < 0) {
       const own = Object.keys(S.props).map(Number).filter((i) => S.props[i].o === YOU);
@@ -894,7 +894,7 @@ function renderCenter() {
       const morts = own.filter((i) => !mortCheck(S, YOU, i)).sort((a, b) => T[a].p - T[b].p);
       h += `<div class="debt"><b>You're $${-m.cash} in debt</b><small>${sells.length || morts.length ? 'Downgrade houses, mortgage cities or borrow from a player to get back above $0' : 'Nothing left to sell or mortgage. Borrow from a player, ask for a gift, or declare bankruptcy'}${cur === m ? ' before you can roll or end your turn' : ''}.</small>
         <div class="dlist">${sells.slice(0, 5).map((i) => `<button class="sm red" data-dbt="sell" data-t="${i}" ${busy ? 'disabled' : ''}>▼ ${esc(T[i].n)} +$${GRP[T[i].g].h / 2}</button>`).join('')}${morts.slice(0, 4).map((i) => `<button class="sm alt" data-dbt="mort" data-t="${i}" ${busy ? 'disabled' : ''}>Mortgage ${esc(T[i].n)} +$${T[i].p / 2}</button>`).join('')}</div>
-        <div class="acts">${sells.length || morts.length ? `<button class="gold" data-a="raise" ${busy ? 'disabled' : ''}>Fix my debt</button>` : ''}${canBorrow(S, YOU) && S.players.some((p) => !p.out && p.id !== YOU) ? '<button class="alt" data-a="borrow">Borrow from a player</button>' : ''}<button class="alt" data-a="bankrupt">Declare bankruptcy</button></div></div>`;
+        <div class="acts">${cur === m && (S.settings.timer ?? 60) && !S.paused && (S.turn.ext || 0) < extendLimit(m) ? `<button class="alt" data-a="extend" ${busy ? 'disabled' : ''}>+1 min to negotiate</button>` : ''}${sells.length || morts.length ? `<button class="gold" data-a="raise" ${busy ? 'disabled' : ''}>Fix my debt</button>` : ''}${canBorrow(S, YOU) && S.players.some((p) => !p.out && p.id !== YOU) ? '<button class="alt" data-a="borrow">Borrow from a player</button>' : ''}<button class="alt" data-a="bankrupt">Declare bankruptcy</button></div></div>`;
     }
     if (S.auction) {
       const A = S.auction, t = T[A.tile];
