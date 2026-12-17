@@ -62,9 +62,13 @@ No one else around? As host, press **+ Add bot** in the lobby. Bots roll, buy, b
 
 **Loans (last resort):** once you're in debt *and* have already sold every house and mortgaged every city, an **Ask for a loan** button appears next to each player (and **Borrow from a player** in the debt panel). If they lend it, you get the cash now and owe it back plus 10%. Repay any time from the Loans panel. Careful: while you owe them, the lender can press **Eliminate** and knock you out of the game with a K.O. animation. The lender gets back everything you still owe, and all your cities go back to the bank for anyone to buy.
 
-**More:** quick reactions (speech bubbles over your character), a crown on the richest player by net worth, the host can edit anyone's money, and a trade pop-up when someone sends you an offer.
+**More:** quick reactions (speech bubbles over your character), a crown on the richest player by net worth, the host can quietly edit anyone's money (no announcement), and a trade pop-up when someone sends you an offer.
 
-Use the **Sound on/off** button next to the room code to mute the game.
+**Pause:** the host can press **Pause** (next to the room code). Everything freezes, including the turn timer, auctions and bots, until the host presses **Resume**. Chat and reactions still work.
+
+**Voice:** when it's your turn, your computer says "it's your turn, roll the dice!" using its built-in voice (works offline too).
+
+Use the **Sound on/off** button next to the room code to mute sounds and the voice.
 
 Anyone who opens the link after the game starts can watch. If someone reloads or closes the tab, they reopen the same link in the same browser and are back in their seat.
 

@@ -242,6 +242,9 @@ button.red{background:#ff5a5f;color:#fff}
 @keyframes kocap{0%,55%{opacity:0;transform:translate(-50%,40%)}65%,100%{opacity:1;transform:translate(-50%,0)}}
 .loan{background:var(--panel2);border-radius:12px;padding:10px;display:grid;gap:8px;font-size:14px}.loan.owe{border-left:5px solid var(--acc)}.loan.lent{border-left:5px solid #5df29a}
 button.kill{background:#c81e3a;color:#fff}
+.pausebox{position:absolute;inset:0;z-index:8;border-radius:2.4cqi;background:#0d0820cc;backdrop-filter:blur(3px);display:grid;place-content:center;justify-items:center;gap:1.6cqi;text-align:center;animation:evIn .3s ease-out}
+.pausebox h2{font:700 max(28px,6cqi) Fredoka,Nunito,system-ui,sans-serif;color:var(--gold)}.pausebox p{margin:0;color:var(--mute);font-size:max(14px,1.8cqi)}
+.pausebox .pz{width:max(48px,8cqi);height:max(48px,8cqi);display:flex;gap:22%;justify-content:center}.pausebox .pz i{width:30%;background:var(--gold);border-radius:6px;animation:pulse2 1.6s ease-in-out infinite}
 .offer{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .offer>div{background:var(--panel2);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
 .offer h3{margin:0;font-size:16px}.offer .get{border:2px solid #5df29a}.offer .give{border:2px solid var(--acc)}
@@ -287,7 +290,7 @@ dialog::backdrop{background:#0009}
 <section id="room" hidden>
   <div class="side" id="leftCol">
     <div class="card">
-      <div class="brand"><a href="/" id="homeLink">Fortune <span>Lane</span></a><span class="row" style="gap:8px"><span class="mute" id="roomCode"></span><button class="alt snd" id="sndBtn" aria-pressed="true">Sound on</button></span></div>
+      <div class="brand"><a href="/" id="homeLink">Fortune <span>Lane</span></a><span class="row" style="gap:8px"><span class="mute" id="roomCode"></span><button class="alt snd" id="sndBtn" aria-pressed="true">Sound on</button><button class="alt snd" id="pauseBtn" hidden>Pause</button></span></div>
       <div class="invite" style="margin-top:12px">
         <div class="mute" style="font-size:14px;margin-bottom:6px">Invite link: anyone with it can join</div>
         <div class="row" style="flex-wrap:nowrap"><input id="invLink" readonly aria-label="Invite link"><button id="invCopy" class="sm">Copy</button></div>
@@ -541,9 +544,21 @@ function snd(kind) {
     if (kind === 'card') tone(700, 0, .25, 'sine', .06, 1400);
   } catch {}
 }
+// Spoken announcements with the computer's own voice (works offline too). Muted with the Sound button.
+function say(text) {
+  if (muted || !('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    const v = speechSynthesis.getVoices();
+    u.voice = v.find((x) => /^en(-|_)/i.test(x.lang) && /female|zira|samantha|google us/i.test(x.name)) || v.find((x) => /^en/i.test(x.lang)) || null;
+    u.rate = 1.02; u.pitch = 1.1; u.volume = 1;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
 const sndBtn = $('#sndBtn');
 const sndLabel = () => { sndBtn.textContent = muted ? 'Sound off' : 'Sound on'; sndBtn.setAttribute('aria-pressed', String(!muted)); };
-sndBtn.onclick = () => { muted = !muted; store.set('fl_mute', muted ? '1' : '0'); sndLabel(); snd('coin'); };
+sndBtn.onclick = () => { muted = !muted; store.set('fl_mute', muted ? '1' : '0'); sndLabel(); snd('coin'); if (muted && 'speechSynthesis' in window) speechSynthesis.cancel(); };
 sndLabel();
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -708,6 +723,7 @@ board.insertBefore(boardMid, $('#toks'));
 // ---------- rendering ----------
 const me = () => S?.players.find((p) => p.id === YOU);
 const pname = (id) => S.players.find((p) => p.id === id)?.name || 'Someone';
+let lastCashEdit = null;
 let lastRoll = null, lastTurnN = null, animUntil = 0, prevCash = {}, prevOwn = {}, prevHouses = {}, prevFull = null, lastCardKey = '', lastPhase = null, afterAnimT = null;
 
 function render(first) {
@@ -721,6 +737,7 @@ function render(first) {
   placeTokens();
   renderCenter();
   renderPlayers();
+  renderPause();
   renderSettings();
   renderTrades();
   renderLoans();
@@ -749,10 +766,12 @@ function effects(first, wait) {
   }
   lastPhase = S.phase;
   if (S.phase !== 'playing') { prevCash = {}; prevOwn = {}; prevHouses = {}; prevFull = null; lastTurnN = null; return; }
-  // money
+  // money (a host's edit is silent: no pop-up for that player's change)
+  const quiet = S.cashEdit && S.cashEdit.n !== lastCashEdit && !first ? S.cashEdit.id : null;
+  lastCashEdit = S.cashEdit?.n ?? null;
   for (const p of S.players) {
     const before = prevCash[p.id];
-    if (!first && before !== undefined && before !== p.cash) {
+    if (!first && before !== undefined && before !== p.cash && p.id !== quiet) {
       const diff = p.cash - before;
       later(() => {
         const el = tokEl(p.id);
@@ -786,7 +805,7 @@ function effects(first, wait) {
   // whose turn
   if (S.turn.n !== lastTurnN) {
     const cur = S.players[S.turn.i];
-    if (lastTurnN !== null && cur) later(() => { banner(`${avBadge(cur)}${cur.id === YOU ? 'Your turn!' : esc(cur.name) + "'s turn"}`, cur.id === YOU ? '' : 'alt'); if (cur.id === YOU) snd('turn'); });
+    if (lastTurnN !== null && cur) later(() => { banner(`${avBadge(cur)}${cur.id === YOU ? 'Your turn!' : esc(cur.name) + "'s turn"}`, cur.id === YOU ? '' : 'alt'); if (cur.id === YOU) { snd('turn'); setTimeout(() => say(`${me()?.name || ''}, it's your turn. Roll the dice!`), 450); } });
     lastTurnN = S.turn.n;
   }
 }
@@ -926,14 +945,15 @@ function saveAv(el, live) {
 function tickAuction() {
   const tt = $('#turnT');
   if (tt && S && (S.settings.timer ?? 60) && S.turnAt) {
-    const left = Math.max(0, Math.ceil((S.settings.timer ?? 60) - ((Date.now() + OFF) - S.turnAt) / 1000));
+    const left = Math.max(0, Math.ceil((S.settings.timer ?? 60) - ((S.paused ? S.paused.t : Date.now() + OFF) - S.turnAt) / 1000));
     const who = S.players[S.turn.i];
     tt.textContent = `${who?.id === YOU ? 'Your turn ends in' : (who?.name || '') + "'s turn ends in"} ${left}s`;
-    tt.classList.toggle('low', left <= 10);
+    tt.classList.toggle('low', left <= 10 && !S.paused);
+    if (S.paused) tt.textContent = `Paused · ${left}s left`;
   }
   const el = $('#auctT');
   if (!el || !S?.auction) return;
-  const left = Math.max(0, Math.ceil((S.auction.end - (Date.now() + OFF)) / 1000));
+  const left = Math.max(0, Math.ceil((S.auction.end - (S.paused ? S.paused.t : Date.now() + OFF)) / 1000));
   el.textContent = left ? `${left}s left` : 'closing…';
 }
 setInterval(tickAuction, 250);
@@ -962,6 +982,18 @@ function worth(p) {
   for (const [i, pr] of Object.entries(S.props)) if (pr.o === p.id) { const t = T[i]; w += pr.m ? t.p / 2 : t.p; if (pr.h) w += pr.h * GRP[t.g].h; }
   return w;
 }
+function renderPause() {
+  const pb = $('#pauseBtn'), host = S.host === YOU && S.phase === 'playing';
+  pb.hidden = !host;
+  pb.textContent = S.paused ? 'Resume' : 'Pause';
+  let ov = board.querySelector('.pausebox');
+  if (S.phase === 'playing' && S.paused) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'pausebox'; board.append(ov); }
+    setHTML(ov, `<div class="pz"><i></i><i></i></div><h2>Game paused</h2><p>${esc(pname(S.paused.by))} paused the game. The turn timer is frozen. Chat still works.</p>${S.host === YOU ? '<button class="gold" data-resume>Resume game</button>' : '<p>Waiting for the host to resume…</p>'}`);
+  } else ov?.remove();
+}
+board.addEventListener('click', (e) => { if (e.target.closest('[data-resume]')) act('resume'); });
+$('#pauseBtn').onclick = () => act(S?.paused ? 'resume' : 'pause');
 function renderPlayers() {
   const cur = S.turn && S.players[S.turn.i];
   const alivePl = S.players.filter((p) => !p.out);

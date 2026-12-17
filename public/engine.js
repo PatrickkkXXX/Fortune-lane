@@ -334,6 +334,7 @@ function endAuction(S) {
 }
 
 export function tick(S, now) {
+  if (S.paused) return false;
   S.now = now;
   if (S.phase === 'playing' && S.auction && now >= S.auction.end) { endAuction(S); return true; }
   return false;
@@ -363,7 +364,7 @@ export function apply(S, pid, type, a, ctx) {
   a = a && typeof a === 'object' ? a : {};
   S.now = ctx.now;
   const me = pl(S, pid);
-  if (S.phase === 'playing' && S.turn && S.players[S.turn.i]?.id === pid && type !== 'emote' && type !== 'chat') S.turnAt = ctx.now;
+  if (S.phase === 'playing' && !S.paused && S.turn && S.players[S.turn.i]?.id === pid && !['emote', 'chat', 'pause', 'resume', 'setCash', 'avatar'].includes(type)) S.turnAt = ctx.now;
   const host = S.host === pid;
 
   // ---- lobby & general ----
@@ -398,6 +399,26 @@ export function apply(S, pid, type, a, ctx) {
   }
   if (!me) fail('You are watching this game');
   if (type === 'avatar') { me.av = cleanAv(a.av); return; }
+  if (type === 'pause' || type === 'resume') {
+    if (!host) fail('Only the host can pause the game');
+    if (S.phase !== 'playing') fail('The game is not running');
+    if (type === 'pause') {
+      if (S.paused) return;
+      S.paused = { t: ctx.now, by: pid };
+      log(S, `${me.name} paused the game`, pid);
+    } else {
+      if (!S.paused) return;
+      const d = ctx.now - S.paused.t;
+      // Give everyone back the time that passed while paused.
+      if (S.turnAt) S.turnAt += d;
+      if (S.botAt) S.botAt += d;
+      if (S.auction) S.auction.end += d;
+      S.paused = null;
+      log(S, `${me.name} resumed the game`, pid);
+    }
+    return;
+  }
+  if (S.paused && S.phase === 'playing' && type !== 'setCash') fail('The game is paused');
 
   if (S.phase === 'lobby') {
     switch (type) {
@@ -448,7 +469,7 @@ export function apply(S, pid, type, a, ctx) {
         if (S.settings.randomOrder) {
           for (let i = S.players.length - 1; i > 0; i--) { const j = Math.floor(ctx.rnd() * (i + 1)); [S.players[i], S.players[j]] = [S.players[j], S.players[i]]; }
         }
-        Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], loans: [], loanReqs: [], ko: null, auction: null, winner: null });
+        Object.assign(S, { phase: 'playing', props: {}, pot: 0, trades: [], loans: [], loanReqs: [], ko: null, auction: null, winner: null, paused: null });
         S.turn = { i: 0, stage: 'roll', dbl: 0, again: false, dice: [3, 4], tile: null, roll: 0, card: null, n: 1 };
         S.botAt = ctx.now + 2500;
         S.turnAt = ctx.now;
@@ -621,8 +642,9 @@ export function apply(S, pid, type, a, ctx) {
       if (!v || v.out) fail('That player is not in the game');
       const c = int(a.cash, -1000000, 10000000);
       if (c === v.cash) return;
-      log(S, `${me.name} (host) set ${v.name}'s money to ${c < 0 ? '-' : ''}$${Math.abs(c)} (${c > v.cash ? '+' : '-'}$${Math.abs(c - v.cash)})`, pid);
+      // Silent on purpose: no log line, and players' screens skip the money pop-up for this change.
       v.cash = c;
+      S.cashEdit = { id: v.id, n: (S.cashEdit?.n || 0) + 1 };
       return;
     }
     case 'raise': {
@@ -724,7 +746,7 @@ function botWants(S, bot) {
   return opts[0];
 }
 export function botTick(S, now, rnd) {
-  if (S.phase !== 'playing') return false;
+  if (S.phase !== 'playing' || S.paused) return false;
   const ctx = { now, rnd };
   S.now = now;
   const act = (bot, type, a, wait) => {
@@ -800,7 +822,7 @@ export function botTick(S, now, rnd) {
   return false;
 }
 const timedOut = (S, now) => turnSecs(S) > 0 && !S.auction && now - (S.turnAt || now) > turnSecs(S) * 1000;
-export const botDue = (S, now) => S.phase === 'playing' && (S.trades.some((t) => pl(S, t.to)?.bot) || (S.loanReqs || []).some((r) => pl(S, r.to)?.bot) || (!S.players[S.turn.i]?.bot && timedOut(S, now)) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
+export const botDue = (S, now) => S.phase === 'playing' && !S.paused && (S.trades.some((t) => pl(S, t.to)?.bot) || (S.loanReqs || []).some((r) => pl(S, r.to)?.bot) || (!S.players[S.turn.i]?.bot && timedOut(S, now)) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
 
 // Strip private fields before sending state to a browser.
 export function publicState(S) {
