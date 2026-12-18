@@ -48,10 +48,54 @@ const HATS = [
 const CRY_FACE = `${line('M33 55q6-5 12 0')}${line('M55 55q6-5 12 0')}<path d="M40 80q10-12 20 0z" fill="${INK}"/><path d="M44 78q6-3 12 0" fill="#ff6b8a"/>`;
 const TEARS = `<path class="tear" d="M37 60q-3 10 0 22" stroke="#5cc8ff" stroke-width="4" stroke-linecap="round" fill="none"/><path class="tear t2" d="M63 60q3 10 0 22" stroke="#5cc8ff" stroke-width="4" stroke-linecap="round" fill="none"/><circle class="drop" cx="36" cy="84" r="3.2" fill="#5cc8ff"/><circle class="drop d2" cx="64" cy="84" r="3.2" fill="#5cc8ff"/>`;
 const CLOUD = `<g class="cloud"><path d="M28 14a8 8 0 0 1 14-5 10 10 0 0 1 18 2 7 7 0 0 1 2 13H30a7 7 0 0 1-2-10z" fill="#8a87a8" stroke="${INK}" stroke-width="2"/><path class="rain" d="M36 26l-2 6M48 26l-2 6M60 26l-2 6" stroke="#5cc8ff" stroke-width="2.5" stroke-linecap="round"/></g>`;
+// Emotions a player can put on their avatar for a little while.
+export const MOODS = [
+  ['laugh', '😂', 'Laughing'], ['cry', '😭', 'Crying'], ['angry', '😡', 'Angry'], ['love', '😍', 'In love'],
+  ['shock', '😱', 'Shocked'], ['cool', '😎', 'Cool'], ['sleepy', '😴', 'Sleepy'], ['sick', '🤢', 'Sick'],
+];
+const heart = (x, y, k = 1, cls = '') => `<path class="${cls}" d="M${x} ${y + 6 * k}l${-7 * k} ${-7 * k}a${4.2 * k} ${4.2 * k} 0 0 1 ${7 * k} ${-5 * k} ${4.2 * k} ${4.2 * k} 0 0 1 ${7 * k} ${5 * k}z" fill="#ff3b6b" stroke="${INK}" stroke-width="${1.6 * k}"/>`;
+const SWEAT = `<path class="sweat" d="M74 38q-5 8 0 11 5-3 0-11z" fill="#7fd8ff" stroke="${INK}" stroke-width="1.6"/>`;
+const MOOD_ART = {
+  laugh: {
+    face: `${line('M33 60q6-8 12 0')}${line('M55 60q6-8 12 0')}<path d="M35 68h30c0 10-7 16-15 16s-15-6-15-16z" fill="${INK}"/><path d="M42 79q8 5 16 0" fill="#ff6b8a"/>`,
+    extra: `<circle class="drop" cx="29" cy="64" r="3.4" fill="#5cc8ff"/><circle class="drop d2" cx="71" cy="64" r="3.4" fill="#5cc8ff"/><text class="haha" x="78" y="30" font-size="12" font-weight="900" font-family="sans-serif" fill="#ffd166" stroke="${INK}" stroke-width="1" text-anchor="middle">HA</text>`,
+  },
+  angry: {
+    tint: ['#ff2a2a', .38],
+    face: `${line('M30 49l14 7', 5)}${line('M70 49l-14 7', 5)}<circle cx="40" cy="61" r="4" fill="${INK}"/><circle cx="60" cy="61" r="4" fill="${INK}"/>${line('M39 80q11-10 22 0', 4.5)}`,
+    extra: `<g class="steam"><circle cx="16" cy="34" r="6" fill="#eee"/><circle cx="10" cy="26" r="4.5" fill="#eee"/></g><g class="steam s2"><circle cx="84" cy="34" r="6" fill="#eee"/><circle cx="90" cy="26" r="4.5" fill="#eee"/></g><path class="vein" d="M64 30l5 5M74 30l-5 5M64 40l5-5M74 40l-5-5" stroke="#ff2a2a" stroke-width="3.2" stroke-linecap="round"/>`,
+  },
+  love: {
+    face: `${heart(40, 54)}${heart(60, 54)}${line('M41 72q9 8 18 0')}<circle cx="32" cy="68" r="4" fill="#ff6b8a" opacity=".7"/><circle cx="68" cy="68" r="4" fill="#ff6b8a" opacity=".7"/>`,
+    extra: `${heart(78, 22, .8, 'fh')}${heart(22, 18, .6, 'fh f2')}${heart(52, 8, .55, 'fh f3')}`,
+  },
+  shock: {
+    tint: ['#7fb5ff', .3],
+    face: `<circle cx="39" cy="56" r="8.5" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="61" cy="56" r="8.5" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="39" cy="56" r="2.6" fill="${INK}"/><circle cx="61" cy="56" r="2.6" fill="${INK}"/><ellipse cx="50" cy="78" rx="6" ry="8" fill="${INK}"/>`,
+    extra: `${SWEAT}<text class="bang" x="22" y="30" font-size="18" font-weight="900" font-family="sans-serif" fill="#ffd166" stroke="${INK}" stroke-width="1.2" text-anchor="middle">!</text>`,
+  },
+  cool: {
+    face: `<path d="M26 52h48v6c0 7-4 10-10 10h-4c-6 0-8-4-10-8-2 4-4 8-10 8h-4c-6 0-10-3-10-10z" fill="${INK}"/><path d="M32 55h9" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>${line('M42 77q8 4 16-2')}`,
+    extra: `<path class="spark" d="M80 30l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#fff" stroke="${INK}" stroke-width="1.2"/>`,
+  },
+  sleepy: {
+    face: `${line('M33 59q6 5 12 0')}${line('M55 59q6 5 12 0')}<ellipse cx="50" cy="75" rx="4" ry="3" fill="${INK}"/><circle class="bubl" cx="58" cy="76" r="4" fill="#bfe9ff" stroke="${INK}" stroke-width="1.4" opacity=".9"/>`,
+    extra: `<g class="zz"><text x="70" y="40" font-size="14" font-weight="900" font-family="sans-serif" fill="#fff" stroke="${INK}" stroke-width="1">Z</text><text x="80" y="28" font-size="10" font-weight="900" font-family="sans-serif" fill="#fff" stroke="${INK}" stroke-width="1">z</text></g>`,
+  },
+  sick: {
+    tint: ['#62d26f', .5],
+    face: `${line('M34 54l9 5-9 5', 3.5)}${line('M66 54l-9 5 9 5', 3.5)}${line('M37 78q3.25-4 6.5 0t6.5 0 6.5 0 6.5 0', 3.5)}`,
+    extra: SWEAT,
+  },
+};
+const MOOD_EMOJI = Object.fromEntries(MOODS.map(([k, e]) => [k, e]));
+const badge = (mood) => `<g class="mbadge"><circle cx="80" cy="82" r="13" fill="#fff" stroke="${INK}" stroke-width="2.5"/><text x="80" y="88" font-size="16" text-anchor="middle">${MOOD_EMOJI[mood]}</text></g>`;
+
 const IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 let uid = 0;
 export function avatarSVG(color, av, label, mood) {
   const sad = mood === 'cry';
+  const art = MOOD_ART[mood];
   const a = av || { s: 0, f: 0, h: 0 };
   const shape = SHAPES[a.s] || SHAPES[0];
   const aria = label ? ` role="img" aria-label="${label}"` : ' aria-hidden="true"';
@@ -63,12 +107,13 @@ export function avatarSVG(color, av, label, mood) {
       <g stroke="#0d0820" stroke-width="9">${shape(color)}</g>
       <g stroke="${color}" stroke-width="5">${shape(color)}</g>
       <image href="${a.img}" x="10" y="20" width="80" height="80" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>
-      ${sad ? TEARS + CLOUD : HATS[a.h] || ''}</svg>`;
+      ${sad ? TEARS + CLOUD : art ? (art.tint ? `<g opacity="${art.tint[1] * .7}">${shape(art.tint[0])}</g>` : '') + (HATS[a.h] || '') + art.extra + badge(mood) : HATS[a.h] || ''}</svg>`;
   }
   return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"${aria}>
     <g stroke="#0d0820" stroke-width="4">${shape(color)}</g>
     <ellipse cx="37" cy="44" rx="8" ry="5" fill="#fff" opacity=".3" transform="rotate(-25 37 44)"/>
-    ${sad ? CRY_FACE + TEARS + CLOUD : (FACES[a.f] || FACES[0]) + (HATS[a.h] || '')}</svg>`;
+    ${art?.tint ? `<g opacity="${art.tint[1]}">${shape(art.tint[0])}</g>` : ''}
+    ${sad ? CRY_FACE + TEARS + CLOUD : art ? art.face + (HATS[a.h] || '') + art.extra : (FACES[a.f] || FACES[0]) + (HATS[a.h] || '')}</svg>`;
 }
 
 // Turn an uploaded picture into a small centred square JPEG data URL.

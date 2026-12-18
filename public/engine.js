@@ -71,6 +71,8 @@ export const THROWS = ['egg', 'tomato', 'pie', 'snowball', 'heart', 'confetti'];
 export const EXTEND_MAX = 2;
 // Players in debt get extra time to negotiate a way out.
 export const extendLimit = (p) => EXTEND_MAX + (p && p.cash < 0 ? 2 : 0);
+export const MOOD_KEYS = ['laugh', 'cry', 'angry', 'love', 'shock', 'cool', 'sleepy', 'sick'];
+export const MOOD_MS = 20000;
 export const EMOTES = ['Nice!', 'Noooo!', 'Pay up!', 'GG', 'Hurry up!', 'So lucky!', 'Ouch', 'Thanks!', 'Haha', 'Deal?'];
 export const BOT_NAMES = ['Botty', 'Robo Rita', 'Chip', 'Pixel', 'Gizmo', 'Bolt', 'Nova', 'Sprocket', 'Ziggy'];
 export const LOAN_RATE = 0.1, LOAN_MAX = 5000;
@@ -379,7 +381,7 @@ export function apply(S, pid, type, a, ctx) {
   a = a && typeof a === 'object' ? a : {};
   S.now = ctx.now;
   const me = pl(S, pid);
-  if (S.phase === 'playing' && !S.paused && S.turn && S.players[S.turn.i]?.id === pid && !['emote', 'chat', 'pause', 'resume', 'setCash', 'avatar', 'throw', 'extend'].includes(type)) S.turnAt = ctx.now;
+  if (S.phase === 'playing' && !S.paused && S.turn && S.players[S.turn.i]?.id === pid && !['emote', 'chat', 'pause', 'resume', 'setCash', 'avatar', 'throw', 'extend', 'mood'].includes(type)) S.turnAt = ctx.now;
   const host = S.host === pid;
 
   // ---- lobby & general ----
@@ -393,6 +395,16 @@ export function apply(S, pid, type, a, ctx) {
       const p = newPlayer(pid, a.name, color, a.av);
       S.players.push(p);
       log(S, `${p.name} joined`, pid);
+      return;
+    }
+    case 'mood': {
+      if (!me) fail('Join the room first');
+      const m = a.m ? String(a.m) : '';
+      if (m && !MOOD_KEYS.includes(m)) fail('Unknown face');
+      S.moods ||= {};
+      const was = S.moods[pid];
+      if (was && ctx.now - was.t < 600) fail('Slow down a little');
+      if (m) S.moods[pid] = { m, t: ctx.now }; else delete S.moods[pid];
       return;
     }
     case 'emote': {

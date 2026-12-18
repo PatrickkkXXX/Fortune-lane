@@ -225,6 +225,36 @@ button.red{background:#ff5a5f;color:#fff}
 @keyframes bub{0%{opacity:0;transform:translate(-50%,-60%) scale(.5)}10%{opacity:1;transform:translate(-50%,-110%) scale(1.1)}18%{transform:translate(-50%,-105%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
 .emotes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.emotes button{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px;background:var(--panel2);color:var(--ink)}
 .emotes button:hover{background:var(--sup)}
+.moods{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.moods>span{font-size:13px;color:var(--mute);margin-right:2px}
+.moods button{width:40px;height:40px;min-height:40px;padding:0;font-size:22px;line-height:1;border-radius:12px;background:var(--panel2);transition:transform .15s}
+.moods button:hover{background:var(--sup);transform:scale(1.12)}.moods button.sel{background:var(--sup);outline:2px solid #fff;transform:scale(1.08)}
+.tok.m-angry svg{animation:rage .22s linear infinite}
+.tok.m-laugh svg{animation:giggle .5s ease-in-out infinite}
+.tok.m-love svg{animation:sway 1.6s ease-in-out infinite}
+.tok.m-shock svg{animation:jolt 1.4s ease-out infinite}
+.tok.m-cool svg{animation:bob 1.4s ease-in-out infinite}
+.tok.m-sleepy svg{animation:snooze 2.6s ease-in-out infinite}
+.tok.m-sick svg{animation:woozy 1.8s ease-in-out infinite}
+.tok[class*=" m-"].hop svg{animation:hop var(--hd,.22s) cubic-bezier(.3,.7,.4,1)}
+.tok[class*=" m-"].fly svg{animation:spin .7s ease-in-out}
+.tok.mpop{animation:mpop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes mpop{0%{scale:.6}60%{scale:1.3}100%{scale:1}}
+@keyframes rage{0%,100%{transform:translateX(0)}25%{transform:translateX(-5%) rotate(-3deg)}75%{transform:translateX(5%) rotate(3deg)}}
+@keyframes giggle{0%,100%{transform:none}50%{transform:translateY(-10%) scale(1.05,.95) rotate(-5deg)}}
+@keyframes jolt{0%,30%,100%{transform:none}8%{transform:translateY(-26%) scale(.9,1.14)}16%{transform:scale(1.1,.9)}}
+@keyframes snooze{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg) scale(1.03,.97)}}
+@keyframes woozy{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg) translateX(-3%)}75%{transform:rotate(8deg) translateX(3%)}}
+svg .steam,svg .fh,svg .zz,svg .haha,svg .vein,svg .bang,svg .sweat,svg .spark,svg .bubl{transform-box:fill-box;transform-origin:center}
+svg .steam{animation:steam 1s ease-out infinite}svg .steam.s2{animation-delay:-.5s}
+@keyframes steam{0%{opacity:0;transform:translateY(6px) scale(.5)}30%{opacity:1}100%{opacity:0;transform:translateY(-10px) scale(1.3)}}
+svg .fh{animation:fh 2s ease-out infinite}svg .fh.f2{animation-delay:-.7s}svg .fh.f3{animation-delay:-1.3s}
+@keyframes fh{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-14px) scale(1.15)}}
+svg .zz{animation:zz 2.2s ease-in-out infinite}@keyframes zz{0%{opacity:0;transform:translate(-4px,6px)}40%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
+svg .haha{animation:haha .5s ease-in-out infinite}@keyframes haha{50%{transform:scale(1.3) rotate(10deg)}}
+svg .vein,svg .bang{animation:throb .45s ease-in-out infinite}@keyframes throb{50%{transform:scale(1.35)}}
+svg .sweat{animation:sweat 1.6s ease-in infinite}@keyframes sweat{0%{opacity:0;transform:translateY(-4px)}30%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
+svg .spark{animation:spark 1.2s ease-in-out infinite}@keyframes spark{0%,100%{transform:scale(.4) rotate(0);opacity:.4}50%{transform:scale(1.2) rotate(90deg);opacity:1}}
+svg .bubl{animation:bubl 2.6s ease-in-out infinite}@keyframes bubl{0%,100%{transform:scale(.5)}50%{transform:scale(1.4)}}
 .timer{font:700 max(14px,1.9cqi) Fredoka,Nunito,system-ui,sans-serif;color:var(--mute);background:#0006;padding:.3cqi 1.2cqi;border-radius:99px}.timer.low{color:#fff;background:var(--acc);animation:pulse2 .8s ease-in-out infinite}
 @keyframes pulse2{50%{transform:scale(1.1)}}
 .crown{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-right:4px;color:var(--gold)}
@@ -345,6 +375,7 @@ dialog::backdrop{background:#0009}
       <div class="feed" id="feed" aria-live="polite"></div>
       <form class="chatf" id="chatForm"><input id="chatIn" maxlength="240" placeholder="Say something" aria-label="Chat message" autocomplete="off"><button class="sm" style="min-height:44px">Send</button></form>
       <div class="emotes" id="emotes" aria-label="Quick reactions"></div>
+      <div class="moods" id="moods" aria-label="Your avatar's face"></div>
       <div class="throws" id="throws" aria-label="Throw something at a player"></div>
       <div class="tpick" id="tpick" hidden></div>
     </div>
@@ -405,8 +436,8 @@ dialog::backdrop{background:#0009}
 <div id="status" class="status" hidden></div>
 
 <script type="module">
-import { avatarSVG, AV_NAMES, randomAv, photoToDataURL } from './avatar.js';
-import { THROWS, EXTEND_MAX, extendLimit, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
+import { avatarSVG, AV_NAMES, randomAv, photoToDataURL, MOODS } from './avatar.js';
+import { MOOD_MS, THROWS, EXTEND_MAX, extendLimit, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -638,9 +669,11 @@ function placeTokens() {
     el.classList.toggle('me', p.id === YOU);
     const idle = anim[p.id] == null;
     el.classList.toggle('turnme', cur === p && idle);
-    const cry = p.cash < 0;
+    const mood = moodOf(p), cry = mood === 'cry';
     el.classList.toggle('cry', cry);
-    el.classList.toggle('dance', !!cur && cur !== p && idle && !cry);
+    for (const c of [...el.classList]) if (c.startsWith('m-') && c !== 'm-' + mood) el.classList.remove(c);
+    if (mood && !cry) el.classList.add('m-' + mood);
+    el.classList.toggle('dance', !!cur && cur !== p && idle && !mood);
     if (!el.dataset.dance) {
       let hsh = 0; for (const ch of p.id) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
       el.style.setProperty('--dance', DANCES[hsh % DANCES.length]);
@@ -648,9 +681,9 @@ function placeTokens() {
       el.style.setProperty('--dd', -((hsh % 13) / 10) + 's');
       el.dataset.dance = '1';
     }
-    const sig = p.color + JSON.stringify(p.av || {}) + cry;
-    if (el.dataset.sig !== sig) { el.innerHTML = avatarSVG(p.color, p.av, undefined, cry ? 'cry' : ''); el.dataset.sig = sig; }
-    el.title = p.name + (cry ? ' (in debt)' : '');
+    const sig = p.color + JSON.stringify(p.av || {}) + mood;
+    if (el.dataset.sig !== sig) { el.innerHTML = avatarSVG(p.color, p.av, undefined, mood); el.dataset.sig = sig; }
+    el.title = p.name + (p.cash < 0 && S.phase === 'playing' ? ' (in debt)' : '');
     const at = shown[p.id] ?? p.pos, grp = byTile[at];
     const [x, y] = tokenXY(at, grp.indexOf(p), grp.length);
     el.style.left = x + 'px'; el.style.top = y + 'px';
@@ -939,6 +972,8 @@ function render(first) {
   checkLoanReqs();
   checkGifts(first, wait);
   checkEmotes(first);
+  checkMoods(first);
+  renderMoodPick();
   checkThrows(first);
   checkKo(first);
   if (throwItem) renderThrowPick();
@@ -1213,7 +1248,7 @@ function renderPlayers() {
     if (S.phase === 'playing' && me() && !me().out && p.id !== YOU && !p.out) btns.push(`<button class="sm alt" data-trade="${esc(p.id)}">Trade</button>${canBorrow(S, YOU) ? `<button class="sm gold" data-loan="${esc(p.id)}">Ask for a loan</button>` : ''}`);
     if (isAdmin && S.phase === 'playing' && !p.out) btns.push(`<button class="sm alt" data-cash="${esc(p.id)}">Edit money</button>`);
     if (S.host === YOU && p.id !== YOU && !p.out && S.phase !== 'ended') btns.push(`<button class="sm alt" data-kick="${esc(p.id)}">Remove</button>`);
-    return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}" data-pid="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av, undefined, p.cash < 0 && S.phase === 'playing' ? 'cry' : '')}</span>
+    return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}" data-pid="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av, undefined, moodOf(p))}</span>
       <div><div class="nm">${leader === p ? CROWN : ''}${esc(p.name)}</div><div class="tags">${esc(tags)}</div></div><div class="cash">${S.phase === 'lobby' ? '' : (p.cash < 0 ? '-$' + -p.cash : '$' + p.cash)}</div>${btns.length ? `<div class="pb">${btns.join('')}</div>` : ''}</div>`;
   }).join(''));
 }
@@ -1435,6 +1470,44 @@ $('#emotes').onclick = (e) => {
   if (!me()) return toast('Join the room to react');
   api('g/' + code, { key: KEY, type: 'emote', a: { m } }).then((j) => { if (j.error) toast(j.error); accept(j); });
 };
+// ---------- avatar faces (emotions) ----------
+const MOOD_INFO = Object.fromEntries(MOODS.map(([k, e, n]) => [k, { e, n }]));
+function liveMood(pid) {
+  const m = S?.moods?.[pid];
+  return m && MOOD_INFO[m.m] && Date.now() + OFF - m.t < MOOD_MS ? m.m : '';
+}
+function moodOf(p) { return liveMood(p.id) || (p.cash < 0 && S.phase === 'playing' ? 'cry' : ''); }
+$('#moods').innerHTML = `<span>Face</span>` + MOODS.map(([k, e, n]) => `<button type="button" data-mood="${k}" title="${n}" aria-label="${n}" aria-pressed="false">${e}</button>`).join('');
+$('#moods').onclick = (e) => {
+  const m = e.target.closest('[data-mood]')?.dataset.mood; if (!m || !code) return;
+  if (!me()) return toast('Join the room to change your face');
+  const next = liveMood(YOU) === m ? '' : m;
+  api('g/' + code, { key: KEY, type: 'mood', a: { m: next } }).then((j) => { if (j.error) toast(j.error); accept(j); });
+};
+function renderMoodPick() {
+  const cur = S && YOU ? liveMood(YOU) : '';
+  for (const b of $('#moods').querySelectorAll('[data-mood]')) { const on = b.dataset.mood === cur; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }
+}
+const seenMood = {};
+function checkMoods(first) {
+  for (const [pid, m] of Object.entries(S.moods || {})) {
+    if (seenMood[pid] === m.t) continue;
+    seenMood[pid] = m.t;
+    if (first || Date.now() + OFF - m.t > 4000 || !MOOD_INFO[m.m]) continue;
+    const el = tokEl(pid);
+    if (el && !reduceMotion()) { el.classList.remove('mpop'); void el.offsetWidth; el.classList.add('mpop'); }
+    bubbleAt(pid, MOOD_INFO[m.m].e);
+  }
+}
+// Faces wear off after a while; redraw when one does.
+let moodSig = '';
+setInterval(() => {
+  if (!S || !code) return;
+  const sig = S.players.map((p) => p.id + ':' + liveMood(p.id)).join();
+  if (sig === moodSig) return;
+  moodSig = sig;
+  placeTokens(); renderPlayers(); renderMoodPick();
+}, 1000);
 const seenEmote = {};
 function checkEmotes(first) {
   for (const [pid, e] of Object.entries(S.emotes || {})) {
@@ -1562,7 +1635,7 @@ function checkLoanReqs() {
   seenLoanReq.add(r.id);
   const p = S.players.find((x) => x.id === r.by);
   offerOpen = null;
-  $('#doTitle').innerHTML = `<span class="av" style="display:inline-block;vertical-align:middle;margin-right:8px">${p ? avatarSVG(p.color, p.av, undefined, p.cash < 0 ? 'cry' : '') : ''}</span>${esc(pname(r.by))} asks for a loan`;
+  $('#doTitle').innerHTML = `<span class="av" style="display:inline-block;vertical-align:middle;margin-right:8px">${p ? avatarSVG(p.color, p.av, undefined, moodOf(p)) : ''}</span>${esc(pname(r.by))} asks for a loan`;
   $('#doBody').innerHTML = `<div class="offer"><div class="give"><h3>You lend now</h3><div class="money">$${r.amt}</div></div><div class="get"><h3>They owe you</h3><div class="money">$${loanOwed(r.amt)}</div></div></div>
     <p class="mute" style="margin:0;font-size:14px">Until they repay, you can eliminate them: you get everything they owe back and their cities go back to the bank.</p>
     <div class="row"><button class="gold" data-lo="acc" data-id="${esc(r.id)}">Lend $${r.amt}</button><button class="alt" data-lo="dec" data-id="${esc(r.id)}">Decline</button><button class="alt" data-lo="later">Decide later</button></div>`;
