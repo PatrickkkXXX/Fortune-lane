@@ -107,7 +107,7 @@ export function avatarSVG(color, av, label, mood) {
       <g stroke="#0d0820" stroke-width="9">${shape(color)}</g>
       <g stroke="${color}" stroke-width="5">${shape(color)}</g>
       <image href="${a.img}" x="10" y="20" width="80" height="80" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>
-      ${sad ? TEARS + CLOUD : art ? (art.tint ? `<g opacity="${art.tint[1] * .7}">${shape(art.tint[0])}</g>` : '') + (HATS[a.h] || '') + art.extra + badge(mood) : HATS[a.h] || ''}</svg>`;
+      ${sad ? TEARS + CLOUD : art ? (art.tint ? `<g opacity="${art.tint[1] * .7}">${shape(art.tint[0])}</g>` : '') + (HATS[a.h] || '') + art.extra : HATS[a.h] || ''}</svg>`;
   }
   return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"${aria}>
     <g stroke="#0d0820" stroke-width="4">${shape(color)}</g>

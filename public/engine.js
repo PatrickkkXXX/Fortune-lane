@@ -63,7 +63,7 @@ T.forEach((t, i) => { if (t.t === 'p') (GT[t.g] ||= []).push(i); });
 
 export const DEF = {
   max: 10, cash: 1500, doubleSet: true, vacation: true, auction: true,
-  noPrisonRent: true, mortgage: true, evenBuild: true, randomOrder: true, pub: false, timer: 60,
+  noPrisonRent: false, mortgage: true, evenBuild: true, randomOrder: true, pub: false, timer: 60,
 };
 export const CASH_OPTS = [1000, 1500, 2000, 2500, 3000];
 export const TIMER_OPTS = [0, 30, 60, 90, 120];

@@ -148,6 +148,7 @@ input:focus{border-color:var(--sup);outline:none}
 @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-58%) scale(1.1)}}
 .banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;display:flex;align-items:center;gap:1.4cqi;padding:1.4cqi 3cqi 1.4cqi 1.6cqi;border-radius:99px;background:linear-gradient(135deg,var(--acc),#ff8a5c);color:#fff;font:700 max(20px,3.6cqi) Fredoka,Nunito,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1cqi 4cqi #000c;animation:bannerIn 1.9s cubic-bezier(.2,.8,.3,1) forwards}
 .banner.alt{background:linear-gradient(135deg,var(--sup),#a58bff)}.banner.bad{background:linear-gradient(135deg,#3a2f63,#1e1738);border:.3cqi solid var(--acc)}.banner.good{background:linear-gradient(135deg,#f5b700,#ffd166);color:#241a00}
+.banner.rent{font-size:max(15px,2.4cqi);gap:.8cqi;max-width:92%}.banner.rent b{font-weight:800}.banner.rent .av{width:max(28px,4.6cqi);height:max(28px,4.6cqi)}
 .banner .av{width:max(34px,6cqi);height:max(34px,6cqi)}
 @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(1deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.9)}}
 .dice.tumble{filter:drop-shadow(0 1.2cqi .6cqi #0008)}
@@ -226,7 +227,10 @@ button.red{background:#ff5a5f;color:#fff}
 .emotes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.emotes button{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px;background:var(--panel2);color:var(--ink)}
 .emotes button:hover{background:var(--sup)}
 .moods{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.moods>span{font-size:13px;color:var(--mute);margin-right:2px}
-.moods button{width:40px;height:40px;min-height:40px;padding:0;font-size:22px;line-height:1;border-radius:12px;background:var(--panel2);transition:transform .15s}
+.moods>span{width:100%}
+.moods button{width:62px;height:74px;min-height:74px;padding:6px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:14px;background:var(--panel2);transition:transform .15s}
+.moods button svg{width:42px;height:42px;overflow:visible}.moods button small{font-size:10.5px;color:var(--mute);white-space:nowrap}
+.moods button:hover svg,.moods button.sel svg{animation:giggle .5s ease-in-out infinite}
 .moods button:hover{background:var(--sup);transform:scale(1.12)}.moods button.sel{background:var(--sup);outline:2px solid #fff;transform:scale(1.08)}
 .tok.m-angry svg{animation:rage .22s linear infinite}
 .tok.m-laugh svg{animation:giggle .5s ease-in-out infinite}
@@ -237,8 +241,8 @@ button.red{background:#ff5a5f;color:#fff}
 .tok.m-sick svg{animation:woozy 1.8s ease-in-out infinite}
 .tok[class*=" m-"].hop svg{animation:hop var(--hd,.22s) cubic-bezier(.3,.7,.4,1)}
 .tok[class*=" m-"].fly svg{animation:spin .7s ease-in-out}
-.tok.mpop{animation:mpop .45s cubic-bezier(.3,1.6,.5,1)}
-@keyframes mpop{0%{scale:.6}60%{scale:1.3}100%{scale:1}}
+.tok.mpop{animation:mshow 2.2s cubic-bezier(.3,1.4,.5,1);z-index:6}
+@keyframes mshow{0%{scale:1}12%{scale:.7}26%{scale:2}36%{scale:1.8}78%{scale:1.8}100%{scale:1}}
 @keyframes rage{0%,100%{transform:translateX(0)}25%{transform:translateX(-5%) rotate(-3deg)}75%{transform:translateX(5%) rotate(3deg)}}
 @keyframes giggle{0%,100%{transform:none}50%{transform:translateY(-10%) scale(1.05,.95) rotate(-5deg)}}
 @keyframes jolt{0%,30%,100%{transform:none}8%{transform:translateY(-26%) scale(.9,1.14)}16%{transform:scale(1.1,.9)}}
@@ -871,7 +875,12 @@ function logFx(list, wait) {
     const m = x.m; let r;
     if ((r = m.match(/^(.+) paid \$(\d+) rent to (.+) for (.+)$/))) {
       const owner = byName(r[3]), amt = +r[2], payer = x.p;
-      at(d, () => { coinFlow(tokXY(payer), owner && tokXY(owner.id), Math.min(12, 3 + Math.round(amt / 60))); if (amt >= 400) { shake(amt >= 1000 ? 14 : 8); stamp('OUCH!', 'bad'); } else if (owner) setTimeout(() => bubbleAt(owner.id, 'Cha-ching!'), 700); });
+      const pay = S.players.find((p) => p.id === payer);
+      at(d, () => { banner(`${pay ? avBadge(pay) : ''}${esc(r[1])} paid <b>$${amt}</b> rent to ${owner ? avBadge(owner) : ''}${esc(r[3])}`, 'rent ' + (payer === YOU ? 'bad' : owner?.id === YOU ? 'good' : '')); coinFlow(tokXY(payer), owner && tokXY(owner.id), Math.min(12, 3 + Math.round(amt / 60))); if (amt >= 400) { shake(amt >= 1000 ? 14 : 8); stamp('OUCH!', 'bad'); } else if (owner) setTimeout(() => bubbleAt(owner.id, 'Cha-ching!'), 700); });
+      d += 600;
+    } else if ((r = m.match(/^(.+) is in prison, so no rent for (.+)$/))) {
+      const owner = byName(r[1]);
+      at(d, () => banner(`No rent! ${owner ? avBadge(owner) : ''}${esc(r[1])} is in prison`, 'rent alt'));
       d += 600;
     } else if (/ passed Start and collected/.test(m)) { at(Math.max(0, d - 400), () => { const xy = tileCenter(0); coinFountain(xy, 14); stamp('PAYDAY!', 'good', xy); }); }
     else if (/ rolled \d \+ \d \(doubles\)$/.test(m)) { at(Math.max(0, diceUntil - Date.now()) + 60, () => { stamp('DOUBLES!', 'alt'); const dc = $('#dice'); if (dc) { dc.classList.add('glow'); setTimeout(() => dc.classList.remove('glow'), 2500); } }); }
@@ -1477,7 +1486,7 @@ function liveMood(pid) {
   return m && MOOD_INFO[m.m] && Date.now() + OFF - m.t < MOOD_MS ? m.m : '';
 }
 function moodOf(p) { return liveMood(p.id) || (p.cash < 0 && S.phase === 'playing' ? 'cry' : ''); }
-$('#moods').innerHTML = `<span>Face</span>` + MOODS.map(([k, e, n]) => `<button type="button" data-mood="${k}" title="${n}" aria-label="${n}" aria-pressed="false">${e}</button>`).join('');
+let moodPickSig = '';
 $('#moods').onclick = (e) => {
   const m = e.target.closest('[data-mood]')?.dataset.mood; if (!m || !code) return;
   if (!me()) return toast('Join the room to change your face');
@@ -1485,6 +1494,14 @@ $('#moods').onclick = (e) => {
   api('g/' + code, { key: KEY, type: 'mood', a: { m: next } }).then((j) => { if (j.error) toast(j.error); accept(j); });
 };
 function renderMoodPick() {
+  // The buttons show your own avatar making each face.
+  const mine = S && YOU ? S.players.find((p) => p.id === YOU) : null;
+  const col = mine?.color || myColor, av = mine?.av || myAv;
+  const sig = col + JSON.stringify(av || {});
+  if (sig !== moodPickSig) {
+    moodPickSig = sig;
+    $('#moods').innerHTML = `<span>Face</span>` + MOODS.map(([k, , n]) => `<button type="button" data-mood="${k}" title="${n}" aria-label="${n}" aria-pressed="false">${avatarSVG(col, av, undefined, k)}<small>${n}</small></button>`).join('');
+  }
   const cur = S && YOU ? liveMood(YOU) : '';
   for (const b of $('#moods').querySelectorAll('[data-mood]')) { const on = b.dataset.mood === cur; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }
 }
@@ -1495,8 +1512,7 @@ function checkMoods(first) {
     seenMood[pid] = m.t;
     if (first || Date.now() + OFF - m.t > 4000 || !MOOD_INFO[m.m]) continue;
     const el = tokEl(pid);
-    if (el && !reduceMotion()) { el.classList.remove('mpop'); void el.offsetWidth; el.classList.add('mpop'); }
-    bubbleAt(pid, MOOD_INFO[m.m].e);
+    if (el && !reduceMotion()) { el.classList.remove('mpop'); void el.offsetWidth; el.classList.add('mpop'); clearTimeout(el.mpopT); el.mpopT = setTimeout(() => el.classList.remove('mpop'), 2300); }
   }
 }
 // Faces wear off after a while; redraw when one does.
