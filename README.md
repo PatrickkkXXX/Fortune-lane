@@ -76,6 +76,8 @@ No one else around? As host, press **+ Add bot** in the lobby. Bots roll, buy, b
 
 **Voice:** when it's your turn, your computer says "it's your turn, roll the dice!" using its built-in voice (works offline too).
 
+**Board theme:** press **Theme** (next to the room code) to pick Night, Ocean, Forest, Sunset, Candy, Space, Neon or Desert, or use your own picture as the board background. It only changes your own screen and stays on your computer.
+
 Use the **Sound on/off** button next to the room code to mute sounds and the voice.
 
 Anyone who opens the link after the game starts can watch. If someone reloads or closes the tab, they reopen the same link in the same browser and are back in their seat.
