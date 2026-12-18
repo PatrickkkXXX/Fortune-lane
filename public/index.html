@@ -15,7 +15,7 @@ h1,h2,h3,.disp{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height
 button{font:inherit;font-weight:800;border:0;border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer;background:var(--sup);color:#fff;transition:transform .08s,filter .15s}
 button:hover:not(:disabled){filter:brightness(1.1)}button:active:not(:disabled){transform:translateY(1px)}
 button:disabled{opacity:.4;cursor:not-allowed}
-button.alt{background:var(--panel2);color:var(--ink)}button.hot{background:var(--acc)}button.gold{background:var(--gold);color:#241a00}button.sm{min-height:34px;padding:0 12px;font-size:14px;border-radius:10px}
+button.alt{background:var(--panel2);color:var(--ink)}button.hot{background:var(--acc)}button.gold{background:var(--gold);color:#241a00}button.sup{background:var(--sup);color:#fff}button.sm{min-height:34px;padding:0 12px;font-size:14px;border-radius:10px}
 input,select{font:inherit;font-size:16px;color:var(--ink);background:#120d24;border:2px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;width:100%}
 input:focus{border-color:var(--sup);outline:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -149,6 +149,22 @@ input:focus{border-color:var(--sup);outline:none}
 .banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;display:flex;align-items:center;gap:1.4cqi;padding:1.4cqi 3cqi 1.4cqi 1.6cqi;border-radius:99px;background:linear-gradient(135deg,var(--acc),#ff8a5c);color:#fff;font:700 max(20px,3.6cqi) Fredoka,Nunito,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1cqi 4cqi #000c;animation:bannerIn 1.9s cubic-bezier(.2,.8,.3,1) forwards}
 .banner.alt{background:linear-gradient(135deg,var(--sup),#a58bff)}.banner.bad{background:linear-gradient(135deg,#3a2f63,#1e1738);border:.3cqi solid var(--acc)}.banner.good{background:linear-gradient(135deg,#f5b700,#ffd166);color:#241a00}
 .banner.rent{font-size:max(15px,2.4cqi);gap:.8cqi;max-width:92%}.banner.rent b{font-weight:800}.banner.rent .av{width:max(28px,4.6cqi);height:max(28px,4.6cqi)}
+.cashdrop{position:absolute;width:max(46px,8.5cqi);height:max(46px,8.5cqi);transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;z-index:7;border:0;padding:0;background:none;min-height:0;filter:drop-shadow(0 .6cqi .8cqi #000b)}
+.cashdrop .roll{width:100%;height:100%;display:block}.cashdrop:hover .roll{filter:brightness(1.2)}
+.cashdrop .amt{position:absolute;left:50%;top:100%;transform:translate(-50%,10%);background:#1b7a3e;color:#fff;font:800 max(12px,1.7cqi) Fredoka,Nunito,system-ui,sans-serif;padding:.2cqi 1cqi;border-radius:99px;white-space:nowrap;border:2px solid #fff}
+.cashdrop .who{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);display:flex;gap:2px}.cashdrop .who .av{width:max(18px,3cqi);height:max(18px,3cqi)}
+.cashdrop.in .roll{animation:glowin .6s ease-in-out infinite alternate}@keyframes glowin{to{filter:drop-shadow(0 0 1.2cqi #ffd166) brightness(1.25)}}
+.cashdrop.mine{cursor:default;opacity:.9}
+.fight{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;width:min(78%,520px);background:linear-gradient(160deg,#2b1f5c,#140d33);border:3px solid #ffd166;border-radius:22px;padding:16px 18px;color:#fff;box-shadow:0 1.5cqi 5cqi #000d;text-align:center;animation:evIn .3s ease-out}
+.fight h3{margin:0;font:800 max(22px,3.6cqi) Fredoka,Nunito,system-ui,sans-serif;color:#ffd166;letter-spacing:.5px}
+.fight .sub{font-size:14px;color:#d8d2ff;margin:2px 0 10px}
+.fight .fr{display:grid;grid-template-columns:34px 1fr 44px;gap:8px;align-items:center;margin:6px 0;text-align:left}
+.fight .fr .av{width:34px;height:34px}.fight .bar{height:16px;border-radius:99px;background:#ffffff1c;overflow:hidden}.fight .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#4cd97b,#ffd166);transition:width .15s}
+.fight .fr.me .bar i{background:linear-gradient(90deg,#ff5a5f,#ffd166)}.fight .fr b{font:700 16px Fredoka,Nunito,system-ui,sans-serif;text-align:right}
+.fight .smash{margin-top:10px;width:100%;min-height:64px;font:800 22px Fredoka,Nunito,system-ui,sans-serif;background:linear-gradient(135deg,#ff5a5f,#ff8a5c);color:#fff;border-radius:16px;touch-action:manipulation;user-select:none}
+.fight .smash.hit{animation:smash .12s ease-out}@keyframes smash{50%{transform:scale(.94)}}
+.fight .tleft{font:700 15px Fredoka,Nunito,system-ui,sans-serif;color:#ffd166}
+.board.fighting{animation:shake .3s ease-in-out}
 .banner .av{width:max(34px,6cqi);height:max(34px,6cqi)}
 @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(1deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.9)}}
 .dice.tumble{filter:drop-shadow(0 1.2cqi .6cqi #0008)}
@@ -413,7 +429,13 @@ dialog::backdrop{background:#0009}
 </section>
 
 <dialog id="dTile"><div class="dh"><h2 id="dtName" style="font-size:24px"></h2><button class="alt sm" data-close>Close</button></div><div class="db" id="dtBody"></div></dialog>
-<dialog id="dTrade"><div class="dh"><h2 style="font-size:24px">Propose a trade</h2><button class="alt sm" data-close>Close</button></div><div class="db" id="dtrBody"></div></dialog>
+<dialog id="dDrop"><div class="dh"><h2 style="font-size:24px">Throw money</h2><button class="alt sm" data-close>Close</button></div><div class="db">
+  <p class="mute" style="margin:0;font-size:14px">The cash rolls around the board. Everyone else can click it to grab it. If several players catch it within 3 seconds, they fight for it by spamming the space bar.</p>
+  <label class="mute" for="ddAmt">How much?</label>
+  <input id="ddAmt" type="number" inputmode="numeric" min="10" step="10" value="100">
+  <div class="row" id="ddQuick"><button class="sm alt" data-v="50">$50</button><button class="sm alt" data-v="100">$100</button><button class="sm alt" data-v="200">$200</button><button class="sm alt" data-v="500">$500</button></div>
+  <div class="row"><button class="gold" id="ddGo">Throw it!</button></div></div></dialog>
+<dialog id="dTrade"><div class="dh"><h2 id="dtrTitle" style="font-size:24px">Propose a trade</h2><button class="alt sm" data-close>Close</button></div><div class="db" id="dtrBody"></div></dialog>
 <dialog id="dCash"><div class="dh"><h2 id="dmTitle" style="font-size:22px">Edit money</h2><button class="alt sm" data-close>Close</button></div><div class="db">
   <label class="mute" for="dmIn">New amount</label>
   <input id="dmIn" type="number" inputmode="numeric" step="50">
@@ -441,7 +463,7 @@ dialog::backdrop{background:#0009}
 
 <script type="module">
 import { avatarSVG, AV_NAMES, randomAv, photoToDataURL, MOODS } from './avatar.js';
-import { MOOD_MS, THROWS, EXTEND_MAX, extendLimit, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
+import { MOOD_MS, DROP_FIGHT_MS, MASH_RATE, THROWS, EXTEND_MAX, extendLimit, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -486,7 +508,7 @@ async function poll() {
   if (j.status === 404) { status(''); showHome(); toast('That room does not exist anymore'); return; }
   status(j.error ? 'Reconnecting…' : '');
   if (!j.same) accept(j); else if (j.now) OFF = j.now - Date.now();
-  const fast = S?.auction ? 600 : 1000;
+  const fast = S?.drop ? 450 : S?.auction ? 600 : 1000;
   pollT = setTimeout(poll, document.hidden ? 4000 : fast);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && code) poll(); });
@@ -882,6 +904,14 @@ function logFx(list, wait) {
       const owner = byName(r[1]);
       at(d, () => banner(`No rent! ${owner ? avBadge(owner) : ''}${esc(r[1])} is in prison`, 'rent alt'));
       d += 600;
+    } else if (/ threw \$\d+ on the board!/.test(m)) {
+      at(d, () => { stamp('MONEY!', 'good'); snd('coin'); });
+    } else if ((r = m.match(/^Money fight for \$\d+: /))) {
+      at(d, () => { stamp('FIGHT!', 'bad'); shake(10); });
+    } else if ((r = m.match(/^(.+) (?:grabbed the|won the money fight and took) \$(\d+)/))) {
+      const w = byName(r[1]);
+      at(d, () => { banner(`${w ? avBadge(w) : ''}${esc(r[1])} got the <b>$${r[2]}</b>!`, w?.id === YOU ? 'good' : 'rent'); const xy = w && tokXY(w.id); if (xy) coinFountain(xy, 18); if (w?.id === YOU) snd('coin'); });
+      d += 600;
     } else if (/ passed Start and collected/.test(m)) { at(Math.max(0, d - 400), () => { const xy = tileCenter(0); coinFountain(xy, 14); stamp('PAYDAY!', 'good', xy); }); }
     else if (/ rolled \d \+ \d \(doubles\)$/.test(m)) { at(Math.max(0, diceUntil - Date.now()) + 60, () => { stamp('DOUBLES!', 'alt'); const dc = $('#dice'); if (dc) { dc.classList.add('glow'); setTimeout(() => dc.classList.remove('glow'), 2500); } }); }
     else if (/ goes to prison$/.test(m)) { at(d, () => { const b = document.createElement('div'); b.className = 'bars'; tileEls[10].append(b); setTimeout(() => b.remove(), 1900); stamp('BUSTED!', 'bad'); shake(6); }); d += 500; }
@@ -982,6 +1012,7 @@ function render(first) {
   checkGifts(first, wait);
   checkEmotes(first);
   checkMoods(first);
+  renderDrop();
   renderMoodPick();
   checkThrows(first);
   checkKo(first);
@@ -1303,9 +1334,9 @@ function renderTrades() {
   $('#trCard').hidden = !mine.length;
   setHTML($('#trades'), mine.map((t) => {
     const inc = t.to === YOU;
-    return `<div class="trade"><div><b>${inc ? esc(pname(t.from)) + ' offers you' : 'You offer ' + esc(pname(t.to))}</b></div>
+    return `<div class="trade"><div><b>${inc ? esc(pname(t.from)) + (t.counter ? ' counter-offers' : ' offers you') : 'You offer ' + esc(pname(t.to))}</b></div>
       <div>${inc ? 'You get' : 'They get'}: ${esc(sideText(t.give))}</div><div>${inc ? 'You give' : 'You get'}: ${esc(sideText(t.get))}</div>
-      <div class="row">${inc ? `<button class="sm gold" data-acc="${esc(t.id)}">Accept</button><button class="sm alt" data-dec="${esc(t.id)}">Decline</button>` : `<button class="sm alt" data-dec="${esc(t.id)}">Withdraw</button>`}</div></div>`;
+      <div class="row">${inc ? `<button class="sm gold" data-acc="${esc(t.id)}">Accept</button><button class="sm sup" data-ctr="${esc(t.id)}">Counter</button><button class="sm alt" data-dec="${esc(t.id)}">Decline</button>` : `<button class="sm sup" data-edit="${esc(t.id)}">Change offer</button><button class="sm alt" data-dec="${esc(t.id)}">Withdraw</button>`}</div></div>`;
   }).join(''));
 }
 $('#trades').onclick = (e) => {
@@ -1314,6 +1345,8 @@ $('#trades').onclick = (e) => {
     const tr = S.trades.find((x) => x.id === a);
     return act('tAccept', { id: a }).then(() => { if (tr && !S.trades.some((x) => x.id === a) && S.log.at(-1)?.m.includes('accepted')) { toast(`Trade done: you got ${sideText(tr.give)}`); snd('coin'); } });
   }
+  const c = e.target.closest('[data-ctr]')?.dataset.ctr; if (c) { const tr = S.trades.find((x) => x.id === c); if (tr) return counter(tr); }
+  const ed = e.target.closest('[data-edit]')?.dataset.edit; if (ed) { const tr = S.trades.find((x) => x.id === ed); if (tr) return openTrade(tr.to, { give: tr.give, get: tr.get, replace: tr.id }); }
   const d = e.target.closest('[data-dec]')?.dataset.dec; if (d) act('tDecline', { id: d });
 };
 
@@ -1397,6 +1430,7 @@ function confirmBox(title, text, yes) {
   $('#dConfirm').showModal();
 }
 // ---------- throwables ----------
+const MONEY_SVG = `<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-12 32 32)"><rect x="6" y="18" width="52" height="30" rx="5" fill="#2f9e58" stroke="#1c1438" stroke-width="3"/><rect x="11" y="23" width="42" height="20" rx="3" fill="none" stroke="#bff2cf" stroke-width="2"/><circle cx="32" cy="33" r="8" fill="#bff2cf"/><text x="32" y="38" font-size="13" font-weight="900" font-family="sans-serif" text-anchor="middle" fill="#1b7a3e">$</text></g><circle cx="49" cy="47" r="10" fill="#ffd166" stroke="#1c1438" stroke-width="3"/><text x="49" y="52" font-size="12" font-weight="900" font-family="sans-serif" text-anchor="middle" fill="#8a5a00">$</text></svg>`;
 const ITEM = {
   egg: { n: 'an egg', svg: '<svg viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="12" ry="15" fill="#fffaf0" stroke="#1c1438" stroke-width="2.5"/><ellipse cx="15" cy="16" rx="3" ry="5" fill="#fff" opacity=".9"/></svg>', splat: '<svg viewBox="0 0 60 60"><path d="M30 6c6 0 7 8 13 8s11 6 8 12 3 10-2 15-6 13-13 12-10 4-16 0-13-2-13-9-7-10-4-16 3-13 9-14 12-8 18-8z" fill="#fffdf2" stroke="#1c1438" stroke-width="2"/><circle cx="30" cy="31" r="10" fill="#ffc21a"/><circle cx="27" cy="28" r="3" fill="#fff6" /></svg>', c: ['#ffc21a', '#fffdf2'] },
   tomato: { n: 'a tomato', svg: '<svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="14" fill="#e8322b" stroke="#1c1438" stroke-width="2.5"/><path d="M20 9l-6-3 4 5-7 1 8 2 1 5 1-5 8-2-7-1 4-5z" fill="#2fb36a" stroke="#1c1438" stroke-width="1.5"/><ellipse cx="14" cy="19" rx="3" ry="4" fill="#fff" opacity=".4"/></svg>', splat: '<svg viewBox="0 0 60 60"><path d="M30 5c5 4 9 0 13 6s9 3 10 10-2 9 2 14-4 10-9 13-6 8-13 6-9 4-14-1-11-4-11-11 3-9-1-14 2-11 8-13 6-8 15-10z" fill="#e8322b" stroke="#1c1438" stroke-width="2"/><g fill="#ffd8a0"><ellipse cx="22" cy="26" rx="2" ry="3"/><ellipse cx="36" cy="24" rx="2" ry="3"/><ellipse cx="30" cy="36" rx="2" ry="3"/><ellipse cx="40" cy="36" rx="2" ry="3"/></g></svg>', c: ['#e8322b', '#2fb36a'] },
@@ -1406,8 +1440,14 @@ const ITEM = {
   confetti: { n: 'confetti', svg: '<svg viewBox="0 0 40 40"><path d="M8 34l8-20 12 12z" fill="#ffd166" stroke="#1c1438" stroke-width="2.5" stroke-linejoin="round"/><g stroke-width="3" stroke-linecap="round"><path d="M24 8l2-4" stroke="#ff5a5f"/><path d="M30 14l5-2" stroke="#2ec4f1"/><path d="M28 6l4 2" stroke="#4cd97b"/><path d="M33 21l4 1" stroke="#a56bff"/></g></svg>', c: COLORS },
 };
 let throwItem = null;
-$('#throws').innerHTML = '<span>Throw:</span>' + THROWS.map((k) => `<button data-item="${k}" title="Throw ${ITEM[k].n}" aria-label="Throw ${ITEM[k].n}">${ITEM[k].svg}</button>`).join('');
+$('#throws').innerHTML = '<span>Throw:</span>' + THROWS.map((k) => `<button data-item="${k}" title="Throw ${ITEM[k].n}" aria-label="Throw ${ITEM[k].n}">${ITEM[k].svg}</button>`).join('') + `<button data-money title="Throw money for others to grab" aria-label="Throw money">${MONEY_SVG}</button>`;
 $('#throws').onclick = (e) => {
+  if (e.target.closest('[data-money]')) {
+    if (!S || S.phase !== 'playing') return toast('You can throw money once the game starts');
+    if (!me() || me().out) return toast('Join the game to throw money');
+    if (S.drop) return toast('Money is already rolling around');
+    $('#ddAmt').value = Math.max(10, Math.min(100, me().cash)); $('#dDrop').showModal(); return;
+  }
   const k = e.target.closest('[data-item]')?.dataset.item; if (!k) return;
   if (!S || S.phase !== 'playing') return toast('You can throw things once the game starts');
   if (!me() || me().out) return toast('Join the game to throw things');
@@ -1479,6 +1519,113 @@ $('#emotes').onclick = (e) => {
   if (!me()) return toast('Join the room to react');
   api('g/' + code, { key: KEY, type: 'emote', a: { m } }).then((j) => { if (j.error) toast(j.error); accept(j); });
 };
+// ---------- money drops: cash rolls around the board, click to grab, mash to fight ----------
+$('#ddQuick').onclick = (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) $('#ddAmt').value = v; };
+$('#ddGo').onclick = async () => {
+  const amt = Math.round(+$('#ddAmt').value || 0);
+  if (amt < 10) return toast('Throw at least $10');
+  if (amt > (me()?.cash || 0)) return toast('You do not have that much cash');
+  $('#dDrop').close();
+  await act('drop', { amt });
+};
+const tri = (u) => { const m = ((u % 2) + 2) % 2; return m < 1 ? m : 2 - m; };
+// Every player computes the same path from the server clock, so the cash is in the same spot for everyone.
+function dropXY(d) {
+  const t = Math.max(0, (Date.now() + OFF - d.t) / 1000), sd = d.seed || 1;
+  const vx = .16 + (sd % 7) * .015, vy = .13 + (Math.floor(sd / 7) % 7) * .014;
+  const fx = tri((sd % 100) / 100 + vx * t), fy = tri((Math.floor(sd / 100) % 100) / 100 + vy * t);
+  const W = board.clientWidth, H = board.clientHeight;
+  return [W * (.08 + .84 * fx), H * (.08 + .84 * fy), t * (vx + vy) * 900];
+}
+let dropRaf = 0;
+function renderDrop() {
+  const d = S?.phase === 'playing' ? S.drop : null;
+  let el = $('#toks .cashdrop');
+  if (!d || d.st !== 'open') { el?.remove(); cancelAnimationFrame(dropRaf); dropRaf = 0; }
+  else {
+    if (!el || +el.dataset.id !== d.id) {
+      el?.remove();
+      el = document.createElement('button'); el.className = 'cashdrop'; el.dataset.id = d.id; el.type = 'button';
+      el.innerHTML = `<span class="who"></span><span class="roll">${MONEY_SVG}</span><span class="amt"></span>`;
+      el.onclick = () => {
+        const dd = S.drop; if (!dd || dd.st !== 'open') return;
+        if (dd.by === YOU) return toast('You threw it! Watch the others fight for it');
+        if (!me() || me().out) return toast('Only players in the game can grab money');
+        if (dd.who.includes(YOU)) return;
+        snd('coin'); const xy = dropXY(dd); burstAt(xy[0], xy[1], ['#4cd97b', '#ffd166', '#fff']);
+        act('grab', { id: dd.id }).then((j) => { if (j?.error) toast(j.error); });
+      };
+      $('#toks').append(el);
+    }
+    el.classList.toggle('mine', d.by === YOU); el.classList.toggle('in', d.who.includes(YOU));
+    el.setAttribute('aria-label', `Grab $${d.amt}`);
+    const left = d.who.length ? Math.max(0, Math.ceil((d.end - (Date.now() + OFF)) / 1000)) : 0;
+    setHTML(el.querySelector('.amt'), `$${d.amt}${d.who.length ? ` · ${d.who.length} grabbing · ${left}s` : d.by === YOU ? '' : ' · grab it!'}`);
+    setHTML(el.querySelector('.who'), d.who.map((id) => { const p = S.players.find((x) => x.id === id); return p ? `<span class="av">${avatarSVG(p.color, p.av)}</span>` : ''; }).join(''));
+    if (!dropRaf) {
+      const step = () => {
+        const dd = S?.drop, e2 = $('#toks .cashdrop');
+        if (!dd || dd.st !== 'open' || !e2) { dropRaf = 0; return; }
+        const [x, y, r] = dropXY(dd);
+        e2.style.left = x + 'px'; e2.style.top = y + 'px';
+        e2.querySelector('.roll').style.transform = reduceMotion() ? '' : `rotate(${r % 360}deg)`;
+        dropRaf = requestAnimationFrame(step);
+      };
+      step();
+    }
+  }
+  renderFight();
+}
+let myTaps = 0, tapsFor = null, tapPending = 0, tapBusy = false;
+function inFight() { const d = S?.drop; return d && d.st === 'fight' && d.who.includes(YOU) ? d : null; }
+function renderFight() {
+  const d = S?.phase === 'playing' && S.drop?.st === 'fight' ? S.drop : null;
+  let el = board.querySelector('.fight');
+  if (!d) { el?.remove(); board.classList.remove('fighting'); return; }
+  if (tapsFor !== d.id) { tapsFor = d.id; myTaps = 0; tapPending = 0; }
+  if (!el) { el = document.createElement('div'); el.className = 'fight'; board.append(el); board.classList.remove('fighting'); void board.offsetWidth; board.classList.add('fighting'); }
+  const fighters = d.who.map((id) => S.players.find((p) => p.id === id)).filter(Boolean);
+  const taps = (id) => (id === YOU ? Math.max(myTaps, d.taps[id] || 0) : d.taps[id] || 0);
+  const top = Math.max(10, ...fighters.map((p) => taps(p.id)));
+  const left = Math.max(0, (d.end - (Date.now() + OFF)) / 1000);
+  const mine = d.who.includes(YOU);
+  const sig = d.id + '|' + fighters.map((p) => p.id).join();
+  if (el.dataset.sig !== sig) {
+    el.dataset.sig = sig;
+    el.innerHTML = `<h3>MONEY FIGHT! $${d.amt}</h3><div class="sub">${mine ? 'Spam the <b>space bar</b> (or tap the button) as fast as you can!' : esc(fighters.map((p) => p.name).join(' vs ')) + ' are fighting for it'}</div>
+      ${fighters.map((p) => `<div class="fr ${p.id === YOU ? 'me' : ''}" data-f="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av, undefined, 'angry')}</span><div class="bar"><i></i></div><b>0</b></div>`).join('')}
+      <div class="tleft"></div>${mine ? '<button class="smash" type="button">SMASH! (space)</button>' : ''}`;
+    el.querySelector('.smash')?.addEventListener('pointerdown', (e) => { e.preventDefault(); tapOnce(); });
+  }
+  for (const p of fighters) {
+    const row = el.querySelector(`[data-f="${CSS.escape(p.id)}"]`); if (!row) continue;
+    const n = taps(p.id);
+    row.querySelector('i').style.width = Math.min(100, n / top * 100) + '%';
+    row.querySelector('b').textContent = n;
+  }
+  el.querySelector('.tleft').textContent = left > 0 ? `${left.toFixed(1)}s left` : 'Counting…';
+}
+function tapOnce() {
+  const d = inFight(); if (!d || Date.now() + OFF > d.end) return;
+  myTaps++; tapPending++;
+  const b = board.querySelector('.fight .smash'); if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
+  if (myTaps % 3 === 0) snd('step');
+  renderFight();
+}
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || !inFight()) return;
+  if (e.target.closest?.('input,textarea,select')) return;
+  e.preventDefault();
+  if (!e.repeat) tapOnce(); // holding the key down does not count: you have to spam it
+});
+setInterval(() => {
+  const d = S?.drop;
+  if (d && d.st === 'fight') renderFight();
+  if (!tapPending || tapBusy || !code) return;
+  const n = tapPending; tapPending = 0; tapBusy = true;
+  api('g/' + code, { key: KEY, type: 'mash', a: { id: tapsFor, n } }).then((j) => { if (!j.error) accept(j); }).finally(() => { tapBusy = false; });
+}, 250);
+
 // ---------- avatar faces (emotions) ----------
 const MOOD_INFO = Object.fromEntries(MOODS.map(([k, e, n]) => [k, { e, n }]));
 function liveMood(pid) {
@@ -1571,9 +1718,9 @@ function chipList(side) {
 function showOffer(tr) {
   offerOpen = tr.id;
   const from = S.players.find((p) => p.id === tr.from);
-  $('#doTitle').innerHTML = `<span class="av" style="display:inline-block;vertical-align:middle;margin-right:8px">${from ? avatarSVG(from.color, from.av) : ''}</span>${esc(pname(tr.from))} wants to trade`;
+  $('#doTitle').innerHTML = `<span class="av" style="display:inline-block;vertical-align:middle;margin-right:8px">${from ? avatarSVG(from.color, from.av) : ''}</span>${esc(pname(tr.from))} ${tr.counter ? 'sent a counter-offer' : 'wants to trade'}`;
   $('#doBody').innerHTML = `<div class="offer"><div class="get"><h3>You get</h3>${chipList(tr.give)}</div><div class="give"><h3>You give</h3>${chipList(tr.get)}</div></div>
-    <div class="row"><button class="gold" data-o="acc">Accept</button><button class="alt" data-o="dec">Decline</button><button class="alt" data-o="later">Decide later</button></div>`;
+    <div class="row"><button class="gold" data-o="acc">Accept</button><button class="sup" data-o="ctr">Counter-offer</button><button class="alt" data-o="dec">Decline</button><button class="alt" data-o="later">Decide later</button></div>`;
   if (!$('#dOffer').open) $('#dOffer').showModal();
   snd('card');
 }
@@ -1583,13 +1730,18 @@ $('#doBody').onclick = async (e) => {
   $('#dOffer').close(); offerOpen = null;
   if (o === 'acc' && tr) { await act('tAccept', { id }); if (!S.trades.some((x) => x.id === id) && S.log.at(-1)?.m.includes('accepted')) { toast(`Trade done: you got ${sideText(tr.give)}`); snd('coin'); } }
   if (o === 'dec' && tr) act('tDecline', { id });
+  if (o === 'ctr' && tr) return counter(tr);
   checkOffers();
 };
 $('#dOffer').addEventListener('close', () => { offerOpen = null; });
 function checkOffers() {
   if (!S || S.phase !== 'playing' || !YOU) return;
   // an offer that vanished while it was on screen
-  if (offerOpen && !S.trades.some((x) => x.id === offerOpen)) { $('#dOffer').close(); offerOpen = null; toast('That trade offer was withdrawn'); }
+  if (offerOpen && !S.trades.some((x) => x.id === offerOpen)) {
+    const was = offerOpen; $('#dOffer').close(); offerOpen = null;
+    toast(S.trades.some((x) => x.to === YOU && !seenOffers.has(x.id)) ? 'They changed their offer' : 'That trade offer was withdrawn');
+    void was;
+  }
   // new offers to me pop up, one at a time
   if (!offerOpen && !document.querySelector('dialog[open]')) {
     const fresh = S.trades.find((t) => t.to === YOU && !seenOffers.has(t.id));
@@ -1602,9 +1754,11 @@ function checkOffers() {
     const who = pname(tr.to), recent = S.log.slice(-12).map((x) => x.m).reverse();
     if (recent.find((m) => m.startsWith(who + ' accepted a trade'))) { banner(`${esc(who)} accepted your trade!`, 'good'); snd('coin'); }
     else if (recent.find((m) => m.startsWith(who + ' declined'))) { toast(`${who} declined your trade offer`); snd('pay'); }
+    else if (recent.find((m) => m.startsWith(who + ' made a counter-offer'))) { toast(`${who} sent you a counter-offer`); }
   }
   for (const t of S.trades) if (t.from === YOU && !myOutgoing.has(t.id)) myOutgoing.set(t.id, t);
 }
+function counter(tr) { openTrade(tr.from, { give: tr.get, get: tr.give, replace: tr.id, counter: true }); }
 // ---------- loans ----------
 function openLoan(to, amt = 200) {
   const others = S.players.filter((p) => !p.out && p.id !== YOU);
@@ -1743,28 +1897,36 @@ $('#dtBody').onclick = async (e) => {
   if ($('#dTile').open) openTile(openTileIdx);
 };
 
-function openTrade(to) {
+// pre: { give, get, replace } to start from an existing offer (editing it, or answering with a counter-offer).
+function openTrade(to, pre = null) {
   const m = me(); if (!m) return;
+  $('#dtrTitle').textContent = !pre ? 'Propose a trade' : pre.counter ? 'Counter-offer' : 'Change your offer';
   const others = S.players.filter((p) => !p.out && p.id !== YOU);
   const tradable = (pid) => Object.keys(S.props).map(Number).filter((i) => S.props[i].o === pid && !(T[i].t === 'p' && GT[T[i].g].some((j) => S.props[j]?.h))).sort((a, b) => a - b);
   const list = (pid, side) => tradable(pid).map((i) => `<label><input type="checkbox" data-side="${side}" value="${i}"><span class="dot" style="--c:${T[i].t === 'p' ? GRP[T[i].g].c : '#4a4380'};width:14px;height:14px"></span>${esc(T[i].n)}${S.props[i].m ? ' (M)' : ''}</label>`).join('') || '<span class="mute">No tradable properties</span>';
   const draw = (target) => {
     const p = S.players.find((x) => x.id === target);
-    $('#dtrBody').innerHTML = `<label class="mute">Trade with <select id="trTo">${others.map((o) => `<option value="${esc(o.id)}" ${o.id === target ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
+    $('#dtrBody').innerHTML = `${pre?.counter ? `<p class="mute" style="margin:0;font-size:14px">This replaces ${esc(p.name)}'s offer. Change what you give and what you want, then send it back.</p>` : ''}<label class="mute">Trade with <select id="trTo" ${pre ? 'disabled' : ''}>${others.map((o) => `<option value="${esc(o.id)}" ${o.id === target ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
       <div class="tcols"><div><h3>You give</h3><input type="number" min="0" max="${Math.max(0, m.cash)}" id="trGiveCash" placeholder="Cash (you have $${m.cash})"><div class="lst" style="margin-top:8px">${list(YOU, 'give')}</div></div>
       <div><h3>You get</h3><input type="number" min="0" max="${Math.max(0, p.cash)}" id="trGetCash" placeholder="Cash (they have $${p.cash})"><div class="lst" style="margin-top:8px">${list(target, 'get')}</div></div></div>
       <p class="mute" style="margin:0;font-size:14px">Only giving cash and asking nothing back? It's sent straight away as a gift, even if they're in debt. Countries with houses cannot be traded; sell the houses first.</p>
-      <div class="row"><button class="gold" id="trSend">Send offer</button></div>`;
+      <div class="row"><button class="gold" id="trSend">${pre?.counter ? 'Send counter-offer' : pre ? 'Update offer' : 'Send offer'}</button></div>`;
+    if (pre) {
+      if (pre.give.cash) $('#trGiveCash').value = pre.give.cash;
+      if (pre.get.cash) $('#trGetCash').value = pre.get.cash;
+      for (const [side, list] of [['give', pre.give.props], ['get', pre.get.props]]) for (const i of list) { const c = document.querySelector(`#dtrBody [data-side=${side}][value="${i}"]`); if (c) c.checked = true; }
+    }
     const label = () => {
       const pick = (side) => document.querySelectorAll(`#dtrBody [data-side=${side}]:checked`).length;
       const gift = (+$('#trGiveCash').value > 0) && !pick('give') && !pick('get') && !(+$('#trGetCash').value > 0);
-      $('#trSend').textContent = gift ? `Send $${+$('#trGiveCash').value} gift` : 'Send offer';
+      $('#trSend').textContent = gift ? `Send $${+$('#trGiveCash').value} gift` : pre?.counter ? 'Send counter-offer' : pre ? 'Update offer' : 'Send offer';
     };
     $('#dtrBody').oninput = label; $('#dtrBody').onchange = label;
     $('#trTo').onchange = (e) => draw(e.target.value);
     $('#trSend').onclick = async () => {
       const pick = (side) => [...document.querySelectorAll(`#dtrBody [data-side=${side}]:checked`)].map((x) => +x.value);
       const offer = { to: target, give: { cash: +$('#trGiveCash').value || 0, props: pick('give') }, get: { cash: +$('#trGetCash').value || 0, props: pick('get') } };
+      if (pre?.replace) offer.replace = pre.replace;
       await act('trade', offer);
       $('#dTrade').close();
     };

@@ -71,6 +71,10 @@ export const THROWS = ['egg', 'tomato', 'pie', 'snowball', 'heart', 'confetti'];
 export const EXTEND_MAX = 2;
 // Players in debt get extra time to negotiate a way out.
 export const extendLimit = (p) => EXTEND_MAX + (p && p.cash < 0 ? 2 : 0);
+// Money drops: thrown cash rolls around the board; click it to grab it. If several
+// players grab it in time, they fight for it by mashing a key.
+export const DROP_JOIN_MS = 3000, DROP_FIGHT_MS = 6000, DROP_IDLE_MS = 45000, MASH_RATE = 16, DROP_GRACE = 600;
+const dropDue = (S, now) => !!S.drop && now >= S.drop.end + (S.drop.st === 'fight' ? DROP_GRACE : 0);
 export const MOOD_KEYS = ['laugh', 'cry', 'angry', 'love', 'shock', 'cool', 'sleepy', 'sick'];
 export const MOOD_MS = 20000;
 export const EMOTES = ['Nice!', 'Noooo!', 'Pay up!', 'GG', 'Hurry up!', 'So lucky!', 'Ouch', 'Thanks!', 'Haha', 'Deal?'];
@@ -350,9 +354,36 @@ function endAuction(S) {
   finishBuy(S);
 }
 
+function resolveDrop(S, now) {
+  const d = S.drop;
+  const fighters = d.who.map((id) => pl(S, id)).filter((p) => p && !p.out);
+  const back = () => {
+    const b = pl(S, d.by);
+    if (b && !b.out) { b.cash += d.amt; log(S, `Nobody grabbed the $${d.amt}, so it went back to ${b.name}`, b.id); }
+    S.drop = null;
+  };
+  const win = (w, m) => {
+    w.cash += d.amt; log(S, m, w.id);
+    S.dropRes = { id: d.id, w: w.id, amt: d.amt, taps: d.st === 'fight' ? { ...d.taps } : null };
+    S.drop = null;
+  };
+  if (d.st === 'open') {
+    if (!fighters.length) return back();
+    if (fighters.length === 1) return win(fighters[0], `${fighters[0].name} grabbed the $${d.amt}!`);
+    d.st = 'fight'; d.start = now; d.end = now + DROP_FIGHT_MS;
+    log(S, `Money fight for $${d.amt}: ${fighters.map((p) => p.name).join(' vs ')}!`);
+    return;
+  }
+  if (!fighters.length) return back();
+  fighters.sort((a, b) => (d.taps[b.id] || 0) - (d.taps[a.id] || 0) || d.who.indexOf(a.id) - d.who.indexOf(b.id));
+  const w = fighters[0];
+  win(w, `${w.name} won the money fight and took $${d.amt} (${d.taps[w.id] || 0} taps)`);
+}
+
 export function tick(S, now) {
   if (S.paused) return false;
   S.now = now;
+  if (S.phase === 'playing' && dropDue(S, now)) { resolveDrop(S, now); return true; }
   if (S.phase === 'playing' && S.auction && now >= S.auction.end) { endAuction(S); return true; }
   return false;
 }
@@ -381,7 +412,7 @@ export function apply(S, pid, type, a, ctx) {
   a = a && typeof a === 'object' ? a : {};
   S.now = ctx.now;
   const me = pl(S, pid);
-  if (S.phase === 'playing' && !S.paused && S.turn && S.players[S.turn.i]?.id === pid && !['emote', 'chat', 'pause', 'resume', 'setCash', 'avatar', 'throw', 'extend', 'mood'].includes(type)) S.turnAt = ctx.now;
+  if (S.phase === 'playing' && !S.paused && S.turn && S.players[S.turn.i]?.id === pid && !['emote', 'chat', 'pause', 'resume', 'setCash', 'avatar', 'throw', 'extend', 'mood', 'drop', 'grab', 'mash'].includes(type)) S.turnAt = ctx.now;
   const host = S.host === pid;
 
   // ---- lobby & general ----
@@ -395,6 +426,40 @@ export function apply(S, pid, type, a, ctx) {
       const p = newPlayer(pid, a.name, color, a.av);
       S.players.push(p);
       log(S, `${p.name} joined`, pid);
+      return;
+    }
+    case 'drop': {
+      if (!me || me.out) fail('Join the game to throw money');
+      if (S.phase !== 'playing') fail('Throwing money starts when the game does');
+      if (S.paused) fail('The game is paused');
+      if (S.drop) fail('Money is already rolling around. Wait until someone grabs it');
+      const amt = int(a.amt, 0, 1e7);
+      if (amt < 10) fail('Throw at least $10');
+      if (me.cash < amt) fail('You do not have that much cash');
+      me.cash -= amt;
+      S.dropN = (S.dropN || 0) + 1;
+      S.drop = { id: S.dropN, by: pid, amt, t: ctx.now, seed: Math.floor(ctx.rnd() * 1e6), st: 'open', who: [], taps: {}, end: ctx.now + DROP_IDLE_MS };
+      log(S, `${me.name} threw $${amt} on the board! Click it to grab it!`, pid);
+      return;
+    }
+    case 'grab': {
+      const d = S.drop;
+      if (!d || d.id !== a.id) fail('Too late, that money is gone');
+      if (!me || me.out) fail('Only players in the game can grab money');
+      if (pid === d.by) fail('You threw it! Let the others fight for it');
+      if (S.paused) fail('The game is paused');
+      if (d.st !== 'open') fail('Too late, the fight has started');
+      if (d.who.includes(pid)) return;
+      d.who.push(pid); d.taps[pid] = 0;
+      if (d.who.length === 1) d.end = ctx.now + DROP_JOIN_MS;
+      return;
+    }
+    case 'mash': {
+      const d = S.drop;
+      if (!d || d.id !== a.id || d.st !== 'fight') fail('The money fight is over');
+      if (!d.who.includes(pid)) fail('You are not in this fight');
+      const max = Math.ceil((Math.min(ctx.now, d.end) - d.start) / 1000 * MASH_RATE) + 4;
+      d.taps[pid] = Math.max(d.taps[pid] || 0, Math.min(max, (d.taps[pid] || 0) + int(a.n, 0, 60)));
       return;
     }
     case 'mood': {
@@ -666,19 +731,25 @@ export function apply(S, pid, type, a, ctx) {
       const err = validTrade(S, tr);
       if (err) fail(err);
       if (me.cash < tr.give.cash) fail('You do not have that much cash');
+      // Editing your own offer, or answering an offer with a counter-offer, replaces the old one.
+      const old = a.replace ? S.trades.find((x) => x.id === String(a.replace)) : null;
+      if (a.replace && (!old || (old.from !== pid && old.to !== pid))) fail('That offer is gone');
+      if (old && old.from !== pid && old.from !== tr.to) fail('A counter-offer goes back to the player who offered');
       // Money only, nothing asked back: it's a gift, so it goes through straight away
       // (the receiver can take it even while in debt).
       if (tr.give.cash > 0 && !tr.give.props.length && !tr.get.cash && !tr.get.props.length) {
         const to = pl(S, tr.to);
         me.cash -= tr.give.cash; to.cash += tr.give.cash;
+        if (old) S.trades = S.trades.filter((x) => x !== old);
         log(S, `${me.name} gave $${tr.give.cash} to ${to.name}`, pid);
         if (to.cash >= 0 && to.cash - tr.give.cash < 0) log(S, `${to.name} is out of debt`, to.id);
         return;
       }
-      S.trades = S.trades.filter((x) => !(x.from === pid && x.to === tr.to));
+      S.trades = S.trades.filter((x) => x !== old && !(x.from === pid && x.to === tr.to));
+      if (old && old.to === pid) tr.counter = true;
       S.trades.push(tr);
       if (S.trades.length > 30) S.trades.shift();
-      log(S, `${me.name} sent a trade offer to ${pl(S, tr.to).name}`, pid);
+      log(S, old ? (old.from === pid ? `${me.name} changed their trade offer to ${pl(S, tr.to).name}` : `${me.name} made a counter-offer to ${pl(S, tr.to).name}`) : `${me.name} sent a trade offer to ${pl(S, tr.to).name}`, pid);
       return;
     }
     case 'tAccept': {
@@ -879,7 +950,7 @@ export function botTick(S, now, rnd) {
   return false;
 }
 const timedOut = (S, now) => turnSecs(S) > 0 && !S.auction && now - (S.turnAt || now) > turnSecs(S) * 1000;
-export const botDue = (S, now) => S.phase === 'playing' && !S.paused && (S.trades.some((t) => pl(S, t.to)?.bot) || (S.loanReqs || []).some((r) => pl(S, r.to)?.bot) || (!S.players[S.turn.i]?.bot && timedOut(S, now)) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
+export const botDue = (S, now) => S.phase === 'playing' && !S.paused && (dropDue(S, now) || S.trades.some((t) => pl(S, t.to)?.bot) || (S.loanReqs || []).some((r) => pl(S, r.to)?.bot) || (!S.players[S.turn.i]?.bot && timedOut(S, now)) || (now >= (S.botAt || 0) && (S.auction ? alive(S).some((b) => b.bot) : !!S.players[S.turn.i]?.bot)));
 
 // Strip private fields before sending state to a browser.
 export function publicState(S) {
