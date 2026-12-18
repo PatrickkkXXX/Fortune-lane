@@ -14,6 +14,14 @@ const PUB = path.join(here, '..', 'public');
 const E = await import(pathToFileURL(path.join(PUB, 'engine.js')).href);
 const PORT = Number(process.env.PORT) || 3000;
 const DATA = path.join(here, 'rooms.json');
+// The admin code for this computer: set ADMIN_KEY, or it's kept in local/admin-key.txt (made on first start).
+const KEYFILE = path.join(here, 'admin-key.txt');
+let ADMIN_KEY = process.env.ADMIN_KEY || '';
+if (!ADMIN_KEY) {
+  try { ADMIN_KEY = fs.readFileSync(KEYFILE, 'utf8').trim(); } catch {}
+  if (!ADMIN_KEY) { ADMIN_KEY = Array.from(crypto.randomBytes(10), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); try { fs.writeFileSync(KEYFILE, ADMIN_KEY + '\n'); } catch {} }
+}
+const isAdmin = (c) => typeof c === 'string' && c.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(c), Buffer.from(ADMIN_KEY));
 
 // ---------- storage: rooms live in memory and are saved to local/rooms.json ----------
 let rooms = {};
@@ -76,6 +84,13 @@ async function api(req, res, url) {
 
   if (req.method === 'GET' && parts[0] === 'info') return send(res, 200, { local: true, lan: lanAddresses() });
 
+  if (req.method === 'POST' && parts[0] === 'admin') {
+    const b = await readBody(req);
+    const ok = isAdmin(b.code);
+    if (!ok) await new Promise((r) => setTimeout(r, 600));
+    return send(res, 200, { ok, configured: true });
+  }
+
   if (req.method === 'POST' && parts[0] === 'create') {
     const b = await readBody(req);
     if (!KEY_RE.test(b.key || '')) return send(res, 400, { error: 'Bad player key' });
@@ -114,16 +129,18 @@ async function api(req, res, url) {
       const key = String(b.key || '');
       if (!KEY_RE.test(key)) return send(res, 400, { error: 'Bad player key' });
       const type = String(b.type || '');
+      const admin = type === 'setCash' && isAdmin(b.admin);
       const r = mutate(code, (S) => {
         const now = Date.now();
         E.tick(S, now);
         S.keys ||= {};
         let pid = S.keys[key];
         if (!pid) {
-          if (type !== 'join') throw new E.GameError('Join the room first');
-          pid = rid(10);
+          if (admin) pid = 'admin';
+          else if (type !== 'join') throw new E.GameError('Join the room first');
+          else pid = rid(10);
         }
-        E.apply(S, pid, type, b.a, { now, rnd: Math.random });
+        E.apply(S, pid, type, b.a, { now, rnd: Math.random, admin });
         if (type === 'join') S.keys[key] = pid;
         return true;
       });
@@ -180,4 +197,5 @@ server.listen(PORT, '0.0.0.0', () => {
   else console.log('  No network found. Connect this computer to Wi-Fi or a cable so others can join.');
   console.log('\n  Create a room, then press Copy next to the invite link and send it to your workmates.');
   console.log('  Keep this window open while you play. Press Ctrl+C to stop.\n');
+  console.log(`  Admin code: ${ADMIN_KEY}   (type  /admin ${ADMIN_KEY}  in the game chat to unlock Edit money; keep it private)\n`);
 });

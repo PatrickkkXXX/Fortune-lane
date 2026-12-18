@@ -62,7 +62,7 @@ No one else around? As host, press **+ Add bot** in the lobby. Bots roll, buy, b
 
 **Loans:** as soon as you're in debt (below $0), an **Ask for a loan** button appears next to each player (and **Borrow from a player** in the debt panel). If they lend it, you get the cash now and owe it back plus 10%. Repay any time from the Loans panel. Careful: while you owe them, the lender can press **Eliminate** and knock you out of the game with a K.O. animation. The lender gets back everything you still owe, and all your cities go back to the bank for anyone to buy.
 
-**More:** quick reactions (speech bubbles over your character), a crown on the richest player by net worth, the host can quietly edit anyone's money (no announcement), and a trade pop-up when someone sends you an offer.
+**More:** quick reactions (speech bubbles over your character), a crown on the richest player by net worth, the admin can quietly edit anyone's money (see Admin below), and a trade pop-up when someone sends you an offer.
 
 **Need more time?** On your turn, press **+1 min** next to the countdown (up to twice per turn, or 4 times while you're in debt), handy while negotiating a trade. You can accept trade offers even while in debt.
 
@@ -93,6 +93,13 @@ Anyone who opens the link after the game starts can watch. If someone reloads or
 - Mortgage for half the price; paying it off costs 10% extra.
 - Trade properties and cash with any player at any time from the player list.
 - If you can't pay, sell buildings or mortgage. If that isn't enough, declare bankruptcy. The last player standing wins.
+
+## Admin (editing money)
+
+Only the site admin can edit players' money (room hosts can't). Unlock it once per browser by typing `/admin YOUR-CODE` in the game chat (it isn't sent to anyone). **Edit money** then appears next to each player. Type `/admin off` to lock it again.
+
+- **Local network mode:** the code is shown in the black window when the game starts, and saved in `local/admin-key.txt` (change it there if you like).
+- **Online (Netlify):** set an environment variable named `ADMIN_KEY` in your Netlify site (Site configuration → Environment variables, scope: Functions) to your code, then redeploy. Without it, nobody can edit money online.
 
 ## How it works
 

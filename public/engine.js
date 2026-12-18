@@ -426,6 +426,19 @@ export function apply(S, pid, type, a, ctx) {
       return;
     }
   }
+  if (type === 'setCash') {
+    // Only the site admin (verified by the server with the admin code) can edit money.
+    if (!ctx.admin) fail('Only the admin can edit money');
+    if (S.phase !== 'playing') fail('The game is not running');
+    const v = pl(S, a.pid);
+    if (!v || v.out) fail('That player is not in the game');
+    const c = int(a.cash, -1000000, 10000000);
+    if (c === v.cash) return;
+    // Silent on purpose: no log line, and players' screens skip the money pop-up for this change.
+    v.cash = c;
+    S.cashEdit = { id: v.id, n: (S.cashEdit?.n || 0) + 1 };
+    return;
+  }
   if (!me) fail('You are watching this game');
   if (type === 'avatar') { me.av = cleanAv(a.av); return; }
   if (type === 'pause' || type === 'resume') {
@@ -676,17 +689,6 @@ export function apply(S, pid, type, a, ctx) {
       if (!tr || (tr.to !== pid && tr.from !== pid)) fail('That offer is gone');
       S.trades = S.trades.filter((x) => x !== tr);
       log(S, tr.from === pid ? `${me.name} withdrew a trade offer` : `${me.name} declined a trade offer`, pid);
-      return;
-    }
-    case 'setCash': {
-      if (!host) fail('Only the host can edit money');
-      const v = pl(S, a.pid);
-      if (!v || v.out) fail('That player is not in the game');
-      const c = int(a.cash, -1000000, 10000000);
-      if (c === v.cash) return;
-      // Silent on purpose: no log line, and players' screens skip the money pop-up for this change.
-      v.cash = c;
-      S.cashEdit = { id: v.id, n: (S.cashEdit?.n || 0) + 1 };
       return;
     }
     case 'raise': {

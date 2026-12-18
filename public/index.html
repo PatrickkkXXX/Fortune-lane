@@ -383,7 +383,7 @@ dialog::backdrop{background:#0009}
   <label class="mute" for="dmIn">New amount</label>
   <input id="dmIn" type="number" inputmode="numeric" step="50">
   <div class="row" id="dmQuick"><button class="sm alt" data-d="-500">-500</button><button class="sm alt" data-d="-100">-100</button><button class="sm alt" data-d="100">+100</button><button class="sm alt" data-d="500">+500</button><button class="sm alt" data-d="1000">+1000</button></div>
-  <p class="mute" style="margin:0;font-size:14px">Everyone sees the change in the game log.</p>
+  <p class="mute" style="margin:0;font-size:14px">Admin only. Players are not notified and nothing appears in the game log.</p>
   <div class="row"><button class="gold" id="dmSave">Save</button></div></div></dialog>
 <dialog id="dOffer"><div class="dh"><h2 id="doTitle" style="font-size:24px"></h2></div><div class="db" id="doBody"></div></dialog>
 <dialog id="dLoan"><div class="dh"><h2 style="font-size:24px">Ask for a loan</h2><button class="alt sm" data-close>Close</button></div><div class="db">
@@ -412,6 +412,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[b % 56]).join('');
+let ADMIN = store.get('fl_admin') || '', isAdmin = !!ADMIN;
 let KEY = store.get('fl_key'); if (!KEY || !/^[A-Za-z0-9]{16,64}$/.test(KEY)) { KEY = rand(24); store.set('fl_key', KEY); }
 
 let code = null, S = null, REV = -1, YOU = null, OFF = 0, pollT = null, busy = false, myColor = store.get('fl_color') || COLORS[0];
@@ -438,7 +439,7 @@ let actQ = Promise.resolve();
 function act(type, a = {}) { const run = actQ.then(() => doAct(type, a)); actQ = run.catch(() => {}); return run; }
 async function doAct(type, a = {}) {
   if (!code) return; busy = true; renderCenter();
-  const j = await api('g/' + code, { key: KEY, type, a });
+  const j = await api('g/' + code, { key: KEY, type, a, ...(type === 'setCash' && ADMIN ? { admin: ADMIN } : {}) });
   busy = false;
   if (j.error) toast(j.error);
   accept(j); renderCenter();
@@ -1210,7 +1211,7 @@ function renderPlayers() {
     const tags = [p.id === S.host ? 'host' : '', p.bot ? 'bot' : '', p.id === YOU ? 'you' : '', S.phase === 'playing' && !p.out ? `worth $${worth(p)}` : '', p.cash < 0 && S.phase === 'playing' ? 'in debt' : '', ...(S.loans || []).filter((l) => l.borrower === p.id).map((l) => `owes $${l.owed} to ${pname(l.lender)}`), p.jail ? 'in prison' : '', p.cards ? `${p.cards} free pass` : '', S.phase !== 'lobby' && !p.out ? `${nprops} ${nprops === 1 ? 'property' : 'properties'}` : '', p.out ? 'bankrupt' : ''].filter(Boolean).join(' · ');
     const btns = [];
     if (S.phase === 'playing' && me() && !me().out && p.id !== YOU && !p.out) btns.push(`<button class="sm alt" data-trade="${esc(p.id)}">Trade</button>${canBorrow(S, YOU) ? `<button class="sm gold" data-loan="${esc(p.id)}">Ask for a loan</button>` : ''}`);
-    if (S.host === YOU && S.phase === 'playing' && !p.out) btns.push(`<button class="sm alt" data-cash="${esc(p.id)}">Edit money</button>`);
+    if (isAdmin && S.phase === 'playing' && !p.out) btns.push(`<button class="sm alt" data-cash="${esc(p.id)}">Edit money</button>`);
     if (S.host === YOU && p.id !== YOU && !p.out && S.phase !== 'ended') btns.push(`<button class="sm alt" data-kick="${esc(p.id)}">Remove</button>`);
     return `<div class="p ${cur === p && S.phase === 'playing' ? 'turn' : ''} ${p.out ? 'out' : ''}" data-pid="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av, undefined, p.cash < 0 && S.phase === 'playing' ? 'cry' : '')}</span>
       <div><div class="nm">${leader === p ? CROWN : ''}${esc(p.name)}</div><div class="tags">${esc(tags)}</div></div><div class="cash">${S.phase === 'lobby' ? '' : (p.cash < 0 ? '-$' + -p.cash : '$' + p.cash)}</div>${btns.length ? `<div class="pb">${btns.join('')}</div>` : ''}</div>`;
@@ -1322,6 +1323,18 @@ function renderFeed() {
 $('#chatForm').onsubmit = (e) => {
   e.preventDefault();
   const m = $('#chatIn').value.trim(); if (!m) return;
+  // "/admin CODE" unlocks admin tools on this browser (never sent to the chat). "/admin off" locks them again.
+  const adm = m.match(/^\/admin(?:\s+(\S+))?$/i);
+  if (adm) {
+    $('#chatIn').value = '';
+    if (!adm[1] || adm[1].toLowerCase() === 'off') { ADMIN = ''; isAdmin = false; store.set('fl_admin', ''); toast('Admin mode off'); if (S) renderPlayers(); return; }
+    api('admin', { code: adm[1] }).then((j) => {
+      if (j.ok) { ADMIN = adm[1]; isAdmin = true; store.set('fl_admin', ADMIN); toast('Admin mode on: Edit money is next to each player'); }
+      else toast(j.configured === false ? 'No admin code is set up on this server yet' : 'Wrong admin code');
+      if (S) renderPlayers();
+    });
+    return;
+  }
   if (!me()) return toast('Join the room to chat');
   $('#chatIn').value = '';
   api('g/' + code, { key: KEY, type: 'chat', a: { m } }).then((j) => { if (j.error) toast(j.error); accept(j); });

@@ -2,3 +2,4 @@ node_modules
 .netlify
 local/rooms.json
 local/rooms.json.tmp
+local/admin-key.txt

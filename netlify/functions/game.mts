@@ -12,6 +12,15 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 const KEY_RE = /^[A-Za-z0-9]{16,64}$/;
+// The site admin's code (Netlify site setting ADMIN_KEY). Without it, nobody can edit money.
+const adminKey = () => String((globalThis as any).Netlify?.env?.get?.("ADMIN_KEY") ?? process.env.ADMIN_KEY ?? "");
+function isAdmin(code: unknown) {
+  const k = adminKey();
+  if (!k || typeof code !== "string" || code.length !== k.length) return false;
+  let diff = 0;
+  for (let i = 0; i < k.length; i++) diff |= k.charCodeAt(i) ^ code.charCodeAt(i);
+  return diff === 0;
+}
 const CODE_RE = /^[a-z0-9]{6}$/;
 const rid = (n: number, abc = "abcdefghijkmnpqrstuvwxyz23456789") =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => abc[b % abc.length]).join("");
@@ -87,6 +96,14 @@ export default async (req: Request) => {
       return json({ error: "Could not create a room, try again" }, 500);
     }
 
+    // Check an admin code
+    if (req.method === "POST" && parts[0] === "admin") {
+      const b = await req.json().catch(() => ({}));
+      const ok = isAdmin(b.code);
+      if (!ok) await new Promise((r) => setTimeout(r, 600));
+      return json({ ok, configured: !!adminKey() });
+    }
+
     // Open public lobbies
     if (req.method === "GET" && parts[0] === "rooms") {
       const store = lobbies();
@@ -133,16 +150,18 @@ export default async (req: Request) => {
         const key = String(b.key || "");
         if (!KEY_RE.test(key)) return json({ error: "Bad player key" }, 400);
         const type = String(b.type || "");
+        const admin = type === "setCash" && isAdmin(b.admin);
         const r = await mutate(code, (S) => {
           const now = Date.now();
           tick(S, now);
           S.keys ||= {};
           let pid = S.keys[key];
           if (!pid) {
-            if (type !== "join") throw new GameError("Join the room first");
-            pid = rid(10);
+            if (admin) pid = "admin";
+            else if (type !== "join") throw new GameError("Join the room first");
+            else pid = rid(10);
           }
-          apply(S, pid, type, b.a, { now, rnd: Math.random });
+          apply(S, pid, type, b.a, { now, rnd: Math.random, admin });
           if (type === "join") S.keys[key] = pid;
           return true;
         });
