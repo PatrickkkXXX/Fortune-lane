@@ -149,6 +149,7 @@ input:focus{border-color:var(--sup);outline:none}
 .banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;display:flex;align-items:center;gap:1.4cqi;padding:1.4cqi 3cqi 1.4cqi 1.6cqi;border-radius:99px;background:linear-gradient(135deg,var(--acc),#ff8a5c);color:#fff;font:700 max(20px,3.6cqi) Fredoka,Nunito,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1cqi 4cqi #000c;animation:bannerIn 1.9s cubic-bezier(.2,.8,.3,1) forwards}
 .banner.alt{background:linear-gradient(135deg,var(--sup),#a58bff)}.banner.bad{background:linear-gradient(135deg,#3a2f63,#1e1738);border:.3cqi solid var(--acc)}.banner.good{background:linear-gradient(135deg,#f5b700,#ffd166);color:#241a00}
 .banner.rent{font-size:max(15px,2.4cqi);gap:.8cqi;max-width:92%}.banner.rent b{font-weight:800}.banner.rent .av{width:max(28px,4.6cqi);height:max(28px,4.6cqi)}
+.moneybtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:46px;font-size:16px}.moneybtn svg{width:30px;height:30px}
 .cashdrop{position:absolute;width:max(46px,8.5cqi);height:max(46px,8.5cqi);transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;z-index:7;border:0;padding:0;background:none;min-height:0;filter:drop-shadow(0 .6cqi .8cqi #000b)}
 .cashdrop .roll{width:100%;height:100%;display:block}.cashdrop:hover .roll{filter:brightness(1.2)}
 .cashdrop .amt{position:absolute;left:50%;top:100%;transform:translate(-50%,10%);background:#1b7a3e;color:#fff;font:800 max(12px,1.7cqi) Fredoka,Nunito,system-ui,sans-serif;padding:.2cqi 1cqi;border-radius:99px;white-space:nowrap;border:2px solid #fff}
@@ -247,8 +248,8 @@ button.red{background:#ff5a5f;color:#fff}
 .emotes button:hover{background:var(--sup)}
 .moods{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.moods>span{font-size:13px;color:var(--mute);margin-right:2px}
 .moods>span{width:100%}
-.moods button{width:62px;height:74px;min-height:74px;padding:6px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:14px;background:var(--panel2);transition:transform .15s}
-.moods button svg{width:42px;height:42px;overflow:visible}.moods button small{font-size:10.5px;color:var(--mute);white-space:nowrap}
+.moods button{width:54px;height:62px;min-height:62px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:14px;background:var(--panel2);transition:transform .15s}
+.moods button svg{width:34px;height:34px;overflow:visible}.moods button small{font-size:9.5px;color:var(--mute);white-space:nowrap}
 .moods button:hover svg,.moods button.sel svg{animation:giggle .5s ease-in-out infinite}
 .moods button:hover{background:var(--sup);transform:scale(1.12)}.moods button.sel{background:var(--sup);outline:2px solid #fff;transform:scale(1.08)}
 .tok.m-angry svg{animation:rage .22s linear infinite}
@@ -427,7 +428,7 @@ dialog::backdrop{background:#0009}
     <div class="card" id="trCard" hidden><h3>Trades</h3><div class="pl" id="trades"></div></div>
     <div class="card" id="lnCard" hidden><h3>Loans</h3><div class="pl" id="loans"></div></div>
     <div class="card" id="myCard" hidden><h3>My cities &amp; upgrades</h3><div class="props" id="mine"></div>
-      <div class="row" style="margin-top:12px"><button id="bankBtn" class="alt sm">Declare bankruptcy</button></div></div>
+      <div class="row" style="margin-top:12px"><button class="gold sm" data-money type="button">Throw money</button><button id="bankBtn" class="alt sm">Declare bankruptcy</button></div></div>
   </div>
 </section>
 
@@ -1443,14 +1444,18 @@ const ITEM = {
   confetti: { n: 'confetti', svg: '<svg viewBox="0 0 40 40"><path d="M8 34l8-20 12 12z" fill="#ffd166" stroke="#1c1438" stroke-width="2.5" stroke-linejoin="round"/><g stroke-width="3" stroke-linecap="round"><path d="M24 8l2-4" stroke="#ff5a5f"/><path d="M30 14l5-2" stroke="#2ec4f1"/><path d="M28 6l4 2" stroke="#4cd97b"/><path d="M33 21l4 1" stroke="#a56bff"/></g></svg>', c: COLORS },
 };
 let throwItem = null;
-$('#throws').innerHTML = '<span>Throw:</span>' + THROWS.map((k) => `<button data-item="${k}" title="Throw ${ITEM[k].n}" aria-label="Throw ${ITEM[k].n}">${ITEM[k].svg}</button>`).join('') + `<button data-money title="Throw money for others to grab" aria-label="Throw money">${MONEY_SVG}</button>`;
-$('#throws').onclick = (e) => {
-  if (e.target.closest('[data-money]')) {
+$('#throws').innerHTML = '<span>Throw:</span>' + THROWS.map((k) => `<button data-item="${k}" title="Throw ${ITEM[k].n}" aria-label="Throw ${ITEM[k].n}">${ITEM[k].svg}</button>`).join('') ;
+$('#emotes').insertAdjacentHTML('beforebegin', `<button class="gold moneybtn" data-money type="button">${MONEY_SVG}<span>Throw money</span></button>`);
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-money]')) return;
+  {
     if (!S || S.phase !== 'playing') return toast('You can throw money once the game starts');
     if (!me() || me().out) return toast('Join the game to throw money');
     if (S.drop) return toast('Money is already rolling around');
-    $('#ddAmt').value = Math.max(10, Math.min(100, me().cash)); $('#dDrop').showModal(); return;
+    $('#ddAmt').value = Math.max(10, Math.min(100, me().cash)); $('#dDrop').showModal();
   }
+});
+$('#throws').onclick = (e) => {
   const k = e.target.closest('[data-item]')?.dataset.item; if (!k) return;
   if (!S || S.phase !== 'playing') return toast('You can throw things once the game starts');
   if (!me() || me().out) return toast('Join the game to throw things');
