@@ -1,6 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
-import { apply, tick, botTick, botDue, newState, publicState, isGameError, GameError, COLORS } from "../../public/engine.js";
+import { VERSION, apply, tick, botTick, botDue, newState, publicState, isGameError, GameError, COLORS } from "../../public/engine.js";
 
 // Rooms live in Netlify Blobs (available on every Netlify plan).
 // Each room is one JSON blob; every write is a compare-and-swap on its ETag,
@@ -74,7 +74,7 @@ async function mutate(code: string, fn: (S: any) => boolean) {
 }
 
 const view = (rev: number, S: any, key: string | null, extra: object = {}) =>
-  json({ rev, now: Date.now(), you: (key && S.keys?.[key]) || null, state: publicState(S), ...extra });
+  json({ rev, ver: VERSION, now: Date.now(), you: (key && S.keys?.[key]) || null, state: publicState(S), ...extra });
 
 export default async (req: Request) => {
   const url = new URL(req.url);
@@ -141,7 +141,7 @@ export default async (req: Request) => {
           });
           if (r) ({ rev, S } = r);
         }
-        if (rev === have) return json({ rev, now: Date.now(), same: true });
+        if (rev === have) return json({ rev, ver: VERSION, now: Date.now(), same: true });
         return view(rev, S, key);
       }
 

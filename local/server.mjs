@@ -57,7 +57,7 @@ const send = (res, status, body, type = 'application/json') => {
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 };
 const view = (res, rev, S, key, extra = {}) =>
-  send(res, 200, { rev, now: Date.now(), you: (key && S.keys?.[key]) || null, state: E.publicState(S), ...extra });
+  send(res, 200, { rev, ver: E.VERSION, now: Date.now(), you: (key && S.keys?.[key]) || null, state: E.publicState(S), ...extra });
 const readBody = (req) => new Promise((resolve) => {
   let size = 0; const chunks = [];
   req.on('data', (c) => { size += c.length; if (size > 300_000) { req.destroy(); resolve({}); } else chunks.push(c); });
@@ -120,7 +120,7 @@ async function api(req, res, url) {
       const have = Number(url.searchParams.get('rev') ?? -1);
       advance(code);
       const r = rooms[code];
-      if (r.rev === have) return send(res, 200, { rev: r.rev, now: Date.now(), same: true });
+      if (r.rev === have) return send(res, 200, { rev: r.rev, ver: E.VERSION, now: Date.now(), same: true });
       return view(res, r.rev, r.state, key);
     }
 

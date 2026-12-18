@@ -71,6 +71,9 @@ export const THROWS = ['egg', 'tomato', 'pie', 'snowball', 'heart', 'confetti'];
 export const EXTEND_MAX = 2;
 // Players in debt get extra time to negotiate a way out.
 export const extendLimit = (p) => EXTEND_MAX + (p && p.cash < 0 ? 2 : 0);
+// Bump this on every release: open pages see the new number and reload themselves.
+export const VERSION = 29;
+
 // Money drops: thrown cash rolls around the board; click it to grab it. If several
 // players grab it in time, they fight for it by mashing a key.
 export const DROP_JOIN_MS = 3000, DROP_FIGHT_MS = 5000, DROP_IDLE_MS = 45000, MASH_RATE = 16, DROP_GRACE = 600;
@@ -458,6 +461,8 @@ export function apply(S, pid, type, a, ctx) {
       const d = S.drop;
       if (!d || d.id !== a.id || d.st !== 'fight') fail('The money fight is over');
       if (!d.who.includes(pid)) fail('You are not in this fight');
+      // Only space-bar presses (or finger taps on a phone) count. Pages from before this rule clicked a button instead.
+      if (a.via !== 'space' && a.via !== 'touch') fail('Refresh the page (Ctrl+Shift+R): only the space bar counts in money fights');
       const max = Math.ceil((Math.min(ctx.now, d.end) - d.start) / 1000 * MASH_RATE) + 4;
       d.taps[pid] = Math.max(d.taps[pid] || 0, Math.min(max, (d.taps[pid] || 0) + int(a.n, 0, 60)));
       return;

@@ -467,7 +467,7 @@ dialog::backdrop{background:#0009}
 
 <script type="module">
 import { avatarSVG, AV_NAMES, randomAv, photoToDataURL, MOODS } from './avatar.js';
-import { MOOD_MS, DROP_FIGHT_MS, MASH_RATE, THROWS, EXTEND_MAX, extendLimit, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
+import { VERSION, MOOD_MS, DROP_FIGHT_MS, MASH_RATE, THROWS, EXTEND_MAX, extendLimit, canBorrow, loanOwed, LOAN_MAX, EMOTES, TIMER_OPTS, T, GRP, GT, COLORS, OWN, AV_N, CASH_OPTS, rent, buildCheck, sellCheck, mortCheck, unmortCheck, unmortCost, ownsGroup } from './engine.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -492,7 +492,18 @@ async function api(path, body) {
 const setHTML = (el, html) => { if (el.__html !== html) { el.innerHTML = html; el.__html = html; } };
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3200); }
 function status(m) { const s = $('#status'); s.textContent = m || ''; s.hidden = !m; }
+// When a new version goes online, the server says so and every open page reloads itself.
+// The game lives on the server, so nothing is lost. Try once per version so a stale cache can't loop.
+function checkVersion(j) {
+  if (!j || !j.ver || j.ver === VERSION) return;
+  let tried = null; try { tried = sessionStorage.getItem('fl_reload_v'); } catch {}
+  if (tried === String(j.ver)) { if (!checkVersion.told) { checkVersion.told = true; toast('A new version is out. Press Ctrl+Shift+R to update.'); } return; }
+  try { sessionStorage.setItem('fl_reload_v', String(j.ver)); } catch {}
+  status('Updating to the new version…');
+  setTimeout(() => location.reload(), 300);
+}
 function accept(j) {
+  checkVersion(j);
   if (j.now) OFF = j.now - Date.now();
   if (j.state && j.rev >= REV) { const first = !S; S = j.state; REV = j.rev; YOU = j.you; render(first); }
 }
@@ -511,6 +522,7 @@ async function poll() {
   const j = await api(`g/${code}?rev=${REV}&key=${KEY}`);
   if (j.status === 404) { status(''); showHome(); toast('That room does not exist anymore'); return; }
   status(j.error ? 'Reconnecting…' : '');
+  checkVersion(j);
   if (!j.same) accept(j); else if (j.now) OFF = j.now - Date.now();
   const fast = S?.drop ? 450 : S?.auction ? 600 : 1000;
   pollT = setTimeout(poll, document.hidden ? 4000 : fast);
@@ -1642,7 +1654,7 @@ setInterval(() => { if (S?.drop?.st === 'fight') renderFight(); }, 100);
 setInterval(() => {
   if (!tapPending || tapBusy || !code) return;
   const n = tapPending; tapPending = 0; tapBusy = true;
-  api('g/' + code, { key: KEY, type: 'mash', a: { id: tapsFor, n } }).then((j) => { if (!j.error) accept(j); }).finally(() => { tapBusy = false; });
+  api('g/' + code, { key: KEY, type: 'mash', a: { id: tapsFor, n, via: TOUCH_ONLY ? 'touch' : 'space' } }).then((j) => { if (!j.error) accept(j); }).finally(() => { tapBusy = false; });
 }, 250);
 
 // ---------- avatar faces (emotions) ----------
