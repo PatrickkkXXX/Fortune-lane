@@ -162,7 +162,7 @@ input:focus{border-color:var(--sup);outline:none}
 .fight .fr{display:grid;grid-template-columns:34px 1fr 44px;gap:8px;align-items:center;margin:6px 0;text-align:left}
 .fight .fr .av{width:34px;height:34px}.fight .bar{height:16px;border-radius:99px;background:#ffffff1c;overflow:hidden}.fight .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#4cd97b,#ffd166);transition:width .15s}
 .fight .fr.me .bar i{background:linear-gradient(90deg,#ff5a5f,#ffd166)}.fight .fr b{font:700 16px Fredoka,Nunito,system-ui,sans-serif;text-align:right}
-.fight .smash{margin-top:10px;width:100%;min-height:64px;font:800 22px Fredoka,Nunito,system-ui,sans-serif;background:linear-gradient(135deg,#ff5a5f,#ff8a5c);color:#fff;border-radius:16px;touch-action:manipulation;user-select:none}
+.fight .smash{display:grid;place-items:center;cursor:default;margin-top:10px;width:100%;min-height:64px;font:800 22px Fredoka,Nunito,system-ui,sans-serif;background:linear-gradient(135deg,#ff5a5f,#ff8a5c);color:#fff;border-radius:16px;touch-action:manipulation;user-select:none}
 .fight .smash.hit{animation:smash .12s ease-out}@keyframes smash{50%{transform:scale(.94)}}
 .fight .tleft{font:700 15px Fredoka,Nunito,system-ui,sans-serif;color:#ffd166}
 .fight .cd{margin:6px auto 2px;width:70%}.fight .num{display:block;font:900 max(44px,7cqi)/1 Fredoka,Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 0 1.5cqi #ff5a5f,0 .4cqi 0 #8a1f2a}
@@ -1584,6 +1584,7 @@ function renderDrop() {
   }
   renderFight();
 }
+const TOUCH_ONLY = matchMedia('(hover: none) and (pointer: coarse)').matches;
 let myTaps = 0, tapsFor = null, tapPending = 0, tapBusy = false;
 function inFight() { const d = S?.drop; return d && d.st === 'fight' && d.who.includes(YOU) ? d : null; }
 function renderFight() {
@@ -1591,7 +1592,7 @@ function renderFight() {
   let el = board.querySelector('.fight');
   if (!d) { el?.remove(); board.classList.remove('fighting'); return; }
   if (tapsFor !== d.id) { tapsFor = d.id; myTaps = 0; tapPending = 0; }
-  if (!el) { el = document.createElement('div'); el.className = 'fight'; board.append(el); board.classList.remove('fighting'); void board.offsetWidth; board.classList.add('fighting'); }
+  if (!el) { if (d.who.includes(YOU) && document.activeElement?.matches?.('button')) document.activeElement.blur(); el = document.createElement('div'); el.className = 'fight'; board.append(el); board.classList.remove('fighting'); void board.offsetWidth; board.classList.add('fighting'); }
   const fighters = d.who.map((id) => S.players.find((p) => p.id === id)).filter(Boolean);
   const taps = (id) => (id === YOU ? Math.max(myTaps, d.taps[id] || 0) : d.taps[id] || 0);
   const top = Math.max(10, ...fighters.map((p) => taps(p.id)));
@@ -1600,10 +1601,12 @@ function renderFight() {
   const sig = d.id + '|' + fighters.map((p) => p.id).join();
   if (el.dataset.sig !== sig) {
     el.dataset.sig = sig;
-    el.innerHTML = `<h3>MONEY FIGHT! $${d.amt}</h3><div class="sub">${mine ? 'Spam the <b>space bar</b> (or tap the button) as fast as you can!' : esc(fighters.map((p) => p.name).join(' vs ')) + ' are fighting for it'}</div>
+    el.innerHTML = `<h3>MONEY FIGHT! $${d.amt}</h3><div class="sub">${mine ? 'Spam the <b>space bar</b> as fast as you can! Mouse clicks don\'t count.' : esc(fighters.map((p) => p.name).join(' vs ')) + ' are fighting for it'}</div>
       ${fighters.map((p) => `<div class="fr ${p.id === YOU ? 'me' : ''}" data-f="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av, undefined, 'angry')}</span><div class="bar"><i></i></div><b>0</b></div>`).join('')}
-      <div class="cd"><b class="num"></b><div class="cdbar"><i></i></div></div><div class="tleft"></div>${mine ? '<button class="smash" type="button">SMASH! (space)</button>' : ''}`;
-    el.querySelector('.smash')?.addEventListener('pointerdown', (e) => { e.preventDefault(); tapOnce(); });
+      <div class="cd"><b class="num"></b><div class="cdbar"><i></i></div></div><div class="tleft"></div>${mine ? `<div class="smash" aria-hidden="true">${TOUCH_ONLY ? 'TAP HERE!' : 'PRESS THE SPACE BAR!'}</div>` : ''}`;
+    // Only the space bar counts. Phones and tablets have no space bar, so on a touch-only device a finger tap counts instead;
+    // a mouse click never does.
+    el.querySelector('.smash')?.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'touch' && TOUCH_ONLY) tapOnce(); });
   }
   for (const p of fighters) {
     const row = el.querySelector(`[data-f="${CSS.escape(p.id)}"]`); if (!row) continue;
@@ -1633,6 +1636,8 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   if (!e.repeat) tapOnce(); // holding the key down does not count: you have to spam it
 });
+// Space would also "click" whatever button has focus when the key comes back up; not during a fight.
+document.addEventListener('keyup', (e) => { if (e.code === 'Space' && inFight() && !e.target.closest?.('input,textarea,select')) e.preventDefault(); });
 setInterval(() => { if (S?.drop?.st === 'fight') renderFight(); }, 100);
 setInterval(() => {
   if (!tapPending || tapBusy || !code) return;
