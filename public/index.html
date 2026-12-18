@@ -502,10 +502,24 @@ function checkVersion(j) {
   status('Updating to the new version…');
   setTimeout(() => location.reload(), 300);
 }
+// Live tap counts arrive on their own during a money fight (they are not part of the room save online).
+function mergeTaps(j) {
+  const d = S?.drop;
+  if (!j?.taps || !d || d.st !== 'fight' || (j.fid != null && j.fid !== d.id)) return;
+  for (const [k, n] of Object.entries(j.taps)) d.taps[k] = Math.max(d.taps[k] || 0, n);
+  noteTaps(d); renderFight();
+}
 function accept(j) {
   checkVersion(j);
   if (j.now) OFF = j.now - Date.now();
-  if (j.state && j.rev >= REV) { const first = !S; S = j.state; REV = j.rev; YOU = j.you; render(first); }
+  if (j.state && j.rev >= REV) {
+    const first = !S, old = S?.drop;
+    S = j.state; REV = j.rev; YOU = j.you;
+    if (old?.st === 'fight' && S.drop?.st === 'fight' && old.id === S.drop.id) for (const [k, n] of Object.entries(old.taps || {})) S.drop.taps[k] = Math.max(S.drop.taps[k] || 0, n);
+    if (S.drop?.st === 'fight') noteTaps(S.drop);
+    render(first);
+  }
+  mergeTaps(j);
 }
 let actQ = Promise.resolve();
 function act(type, a = {}) { const run = actQ.then(() => doAct(type, a)); actQ = run.catch(() => {}); return run; }
@@ -523,8 +537,8 @@ async function poll() {
   if (j.status === 404) { status(''); showHome(); toast('That room does not exist anymore'); return; }
   status(j.error ? 'Reconnecting…' : '');
   checkVersion(j);
-  if (!j.same) accept(j); else if (j.now) OFF = j.now - Date.now();
-  const fast = S?.drop ? 450 : S?.auction ? 600 : 1000;
+  if (!j.same) accept(j); else { if (j.now) OFF = j.now - Date.now(); mergeTaps(j); }
+  const fast = S?.drop?.st === 'fight' ? 220 : S?.drop ? 450 : S?.auction ? 600 : 1000;
   pollT = setTimeout(poll, document.hidden ? 4000 : fast);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && code) poll(); });
@@ -1597,6 +1611,27 @@ function renderDrop() {
   renderFight();
 }
 const TOUCH_ONLY = matchMedia('(hover: none) and (pointer: coarse)').matches;
+// Smooth the other fighters' bars between updates: keep the last two readings and glide along at their pace.
+const tapHist = {};
+function noteTaps(d) {
+  const t = performance.now();
+  for (const [k, n] of Object.entries(d.taps || {})) {
+    const h = (tapHist[d.id + k] ||= []);
+    if (!h.length || h[h.length - 1].n !== n) { h.push({ n, t }); if (h.length > 2) h.shift(); }
+  }
+}
+const tapShown = {};
+function liveTaps(d, pid) {
+  const h = tapHist[d.id + pid], base = d.taps[pid] || 0;
+  let v = base;
+  if (h && h.length === 2 && Date.now() + OFF < d.end) {
+    const [a, b] = h, rate = Math.min(MASH_RATE / 1000, Math.max(0, (b.n - a.n) / Math.max(1, b.t - a.t)));
+    v = b.n + rate * .8 * Math.min(300, performance.now() - b.t);
+  }
+  const k = d.id + pid;
+  tapShown[k] = Math.max(tapShown[k] || 0, Math.floor(v), base);
+  return tapShown[k];
+}
 let myTaps = 0, tapsFor = null, tapPending = 0, tapBusy = false;
 function inFight() { const d = S?.drop; return d && d.st === 'fight' && d.who.includes(YOU) ? d : null; }
 function renderFight() {
@@ -1606,7 +1641,7 @@ function renderFight() {
   if (tapsFor !== d.id) { tapsFor = d.id; myTaps = 0; tapPending = 0; }
   if (!el) { if (d.who.includes(YOU) && document.activeElement?.matches?.('button')) document.activeElement.blur(); el = document.createElement('div'); el.className = 'fight'; board.append(el); board.classList.remove('fighting'); void board.offsetWidth; board.classList.add('fighting'); }
   const fighters = d.who.map((id) => S.players.find((p) => p.id === id)).filter(Boolean);
-  const taps = (id) => (id === YOU ? Math.max(myTaps, d.taps[id] || 0) : d.taps[id] || 0);
+  const taps = (id) => (id === YOU ? Math.max(myTaps, d.taps[id] || 0) : liveTaps(d, id));
   const top = Math.max(10, ...fighters.map((p) => taps(p.id)));
   const left = Math.max(0, (d.end - (Date.now() + OFF)) / 1000);
   const mine = d.who.includes(YOU);
@@ -1650,12 +1685,12 @@ document.addEventListener('keydown', (e) => {
 });
 // Space would also "click" whatever button has focus when the key comes back up; not during a fight.
 document.addEventListener('keyup', (e) => { if (e.code === 'Space' && inFight() && !e.target.closest?.('input,textarea,select')) e.preventDefault(); });
-setInterval(() => { if (S?.drop?.st === 'fight') renderFight(); }, 100);
+setInterval(() => { if (S?.drop?.st === 'fight') renderFight(); }, 60);
 setInterval(() => {
   if (!tapPending || tapBusy || !code) return;
   const n = tapPending; tapPending = 0; tapBusy = true;
   api('g/' + code, { key: KEY, type: 'mash', a: { id: tapsFor, n, via: TOUCH_ONLY ? 'touch' : 'space' } }).then((j) => { if (!j.error) accept(j); }).finally(() => { tapBusy = false; });
-}, 250);
+}, 150);
 
 // ---------- avatar faces (emotions) ----------
 const MOOD_INFO = Object.fromEntries(MOODS.map(([k, e, n]) => [k, { e, n }]));

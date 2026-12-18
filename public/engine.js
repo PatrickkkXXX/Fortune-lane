@@ -72,7 +72,7 @@ export const EXTEND_MAX = 2;
 // Players in debt get extra time to negotiate a way out.
 export const extendLimit = (p) => EXTEND_MAX + (p && p.cash < 0 ? 2 : 0);
 // Bump this on every release: open pages see the new number and reload themselves.
-export const VERSION = 29;
+export const VERSION = 30;
 
 // Money drops: thrown cash rolls around the board; click it to grab it. If several
 // players grab it in time, they fight for it by mashing a key.

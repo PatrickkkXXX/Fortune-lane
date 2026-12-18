@@ -1,12 +1,25 @@
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
-import { VERSION, apply, tick, botTick, botDue, newState, publicState, isGameError, GameError, COLORS } from "../../public/engine.js";
+import { VERSION, MASH_RATE, DROP_GRACE, apply, tick, botTick, botDue, newState, publicState, isGameError, GameError, COLORS } from "../../public/engine.js";
 
 // Rooms live in Netlify Blobs (available on every Netlify plan).
 // Each room is one JSON blob; every write is a compare-and-swap on its ETag,
 // so simultaneous moves from different players are retried, never lost.
 const rooms = () => getStore({ name: "fortune-lane-rooms", consistency: "strong" });
 const lobbies = () => getStore({ name: "fortune-lane-lobbies", consistency: "strong" });
+// During a money fight each fighter's tap count is its own tiny blob, so fighters never wait on each
+// other or on the (large) room save. The counts are folded into the room when the fight is decided.
+const fights = () => getStore({ name: "fortune-lane-fights", consistency: "strong" });
+const tapKey = (code: string, id: number, pid: string) => `${code}-${id}-${pid}`;
+async function readTaps(code: string, d: any) {
+  const out: Record<string, number> = {};
+  await Promise.all(d.who.map(async (pid: string) => {
+    const v: any = await fights().get(tapKey(code, d.id, pid), { type: "json" }).catch(() => null);
+    out[pid] = Math.max(d.taps?.[pid] || 0, Number(v?.n) || 0);
+  }));
+  return out;
+}
+const fighting = (S: any) => S?.phase === "playing" && S.drop?.st === "fight";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -56,6 +69,8 @@ async function mutate(code: string, fn: (S: any) => boolean) {
     const cur = await load(code);
     if (!cur) return null;
     const S = structuredClone(cur.room.state);
+    if (fighting(S)) S.drop.taps = await readTaps(code, S.drop);
+    const fid = fighting(S) ? S.drop.id : null;
     let err: string | null = null;
     let changed = false;
     try { changed = fn(S); } catch (e) {
@@ -64,6 +79,10 @@ async function mutate(code: string, fn: (S: any) => boolean) {
     if (!changed || err) return { rev: cur.room.rev, S: err ? cur.room.state : S, err };
     const next = { rev: cur.room.rev + 1, state: S };
     if (await save(code, next, cur.etag)) {
+      if (fid !== null && !(fighting(S) && S.drop.id === fid)) {
+        // fight decided: tidy up its tap counters
+        for (const pid of cur.room.state.drop.who) fights().delete(tapKey(code, fid, pid)).catch(() => {});
+      }
       const wasListed = cur.room.state.phase === "lobby" && cur.room.state.settings.pub;
       if (wasListed || (S.phase === "lobby" && S.settings.pub)) await syncLobby(code, S).catch(() => {});
       return { rev: next.rev, S, err: null };
@@ -73,8 +92,11 @@ async function mutate(code: string, fn: (S: any) => boolean) {
   throw new Error("Room is busy, please try again");
 }
 
-const view = (rev: number, S: any, key: string | null, extra: object = {}) =>
-  json({ rev, ver: VERSION, now: Date.now(), you: (key && S.keys?.[key]) || null, state: publicState(S), ...extra });
+async function view(rev: number, S: any, key: string | null, extra: object = {}, code = "") {
+  const state = publicState(S);
+  if (code && fighting(S)) state.drop = { ...state.drop, taps: await readTaps(code, S.drop) };
+  return json({ rev, ver: VERSION, now: Date.now(), you: (key && S.keys?.[key]) || null, state, ...extra });
+}
 
 export default async (req: Request) => {
   const url = new URL(req.url);
@@ -141,8 +163,8 @@ export default async (req: Request) => {
           });
           if (r) ({ rev, S } = r);
         }
-        if (rev === have) return json({ rev, ver: VERSION, now: Date.now(), same: true });
-        return view(rev, S, key);
+        if (rev === have) return json({ rev, ver: VERSION, now: Date.now(), same: true, ...(fighting(S) ? { taps: await readTaps(code, S.drop), fid: S.drop.id } : {}) });
+        return view(rev, S, key, {}, code);
       }
 
       if (req.method === "POST") {
@@ -151,6 +173,24 @@ export default async (req: Request) => {
         if (!KEY_RE.test(key)) return json({ error: "Bad player key" }, 400);
         const type = String(b.type || "");
         const admin = type === "setCash" && isAdmin(b.admin);
+        if (type === "mash") {
+          // Fast path: only this fighter's own counter is written; the room save is untouched.
+          const cur = await load(code);
+          if (!cur) return json({ error: "Room not found" }, 404);
+          const S = cur.room.state, d = S.drop, pid = S.keys?.[key], now = Date.now();
+          const a = b.a || {};
+          if (!fighting(S) || d.id !== a.id) return json({ error: "The money fight is over" });
+          if (!pid || !d.who.includes(pid)) return json({ error: "You are not in this fight" });
+          if (a.via !== "space" && a.via !== "touch") return json({ error: "Refresh the page (Ctrl+Shift+R): only the space bar counts in money fights" });
+          if (now > d.end + DROP_GRACE) return json({ error: "Time is up" });
+          const k = tapKey(code, d.id, pid);
+          const old: any = await fights().get(k, { type: "json" }).catch(() => null);
+          const max = Math.ceil((Math.min(now, d.end) - d.start) / 1000 * MASH_RATE) + 4;
+          const add = Math.max(0, Math.min(60, Math.floor(Number(a.n) || 0)));
+          const n = Math.max(Number(old?.n) || 0, Math.min(max, (Number(old?.n) || 0) + add));
+          await fights().setJSON(k, { n });
+          return json({ rev: cur.room.rev, ver: VERSION, now: Date.now(), taps: await readTaps(code, d), fid: d.id });
+        }
         const r = await mutate(code, (S) => {
           const now = Date.now();
           tick(S, now);
@@ -166,7 +206,7 @@ export default async (req: Request) => {
           return true;
         });
         if (!r) return json({ error: "Room not found" }, 404);
-        return view(r.rev, r.S, key, r.err ? { error: r.err } : {});
+        return view(r.rev, r.S, key, r.err ? { error: r.err } : {}, code);
       }
     }
 
