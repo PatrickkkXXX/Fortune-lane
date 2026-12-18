@@ -421,6 +421,8 @@ export function apply(S, pid, type, a, ctx) {
       if (!me) fail('Join the room to chat');
       const m = String(a.m ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 240);
       if (!m) return;
+      // Commands like "/admin CODE" are never posted to the chat, even from an old page.
+      if (m.startsWith('/')) fail('Commands are not posted to the chat. Refresh the page (Ctrl+Shift+R) and try again');
       S.chat.push({ p: pid, m, t: ctx.now });
       if (S.chat.length > 60) S.chat.splice(0, S.chat.length - 60);
       return;
