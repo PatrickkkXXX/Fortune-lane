@@ -323,7 +323,7 @@ dialog::backdrop{background:#0009}
 @media(min-width:1241px){.mid{position:sticky;top:16px;z-index:1}
 #leftCol{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #leftCol>.card:last-child{flex:1;min-height:0;display:flex;flex-direction:column}
-#leftCol .feed{flex:1 1 140px;height:auto;min-height:110px}#leftCol>.card{flex-shrink:0}#leftCol>.card:last-child{flex-shrink:1}}
+#leftCol .feed{flex:1 1 140px;height:auto;min-height:110px}#leftCol .chatf{position:sticky;top:0;bottom:0;z-index:2;background:var(--panel);padding:8px 0;margin:6px 0 0;flex-shrink:0}#leftCol>.card{flex-shrink:0}#leftCol>.card:last-child{flex-shrink:1}}
 @media(max-width:1240px){#room{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mid{grid-column:1/-1;order:-1}}
 #mobAct{display:none}
 @media(max-width:720px){#room{grid-template-columns:1fr;padding:8px}.tcols{grid-template-columns:1fr}.bw{width:100%}
@@ -343,10 +343,10 @@ dialog::backdrop{background:#0009}
     <div class="card">
       <h3>Chat &amp; game log</h3>
       <div class="feed" id="feed" aria-live="polite"></div>
+      <form class="chatf" id="chatForm"><input id="chatIn" maxlength="240" placeholder="Say something" aria-label="Chat message" autocomplete="off"><button class="sm" style="min-height:44px">Send</button></form>
       <div class="emotes" id="emotes" aria-label="Quick reactions"></div>
       <div class="throws" id="throws" aria-label="Throw something at a player"></div>
       <div class="tpick" id="tpick" hidden></div>
-      <form class="chatf" id="chatForm"><input id="chatIn" maxlength="240" placeholder="Say something" aria-label="Chat message" autocomplete="off"><button class="sm" style="min-height:44px">Send</button></form>
     </div>
   </div>
 
