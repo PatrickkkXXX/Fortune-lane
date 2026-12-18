@@ -72,7 +72,7 @@ export const EXTEND_MAX = 2;
 // Players in debt get extra time to negotiate a way out.
 export const extendLimit = (p) => EXTEND_MAX + (p && p.cash < 0 ? 2 : 0);
 // Bump this on every release: open pages see the new number and reload themselves.
-export const VERSION = 30;
+export const VERSION = 31;
 
 // Money drops: thrown cash rolls around the board; click it to grab it. If several
 // players grab it in time, they fight for it by mashing a key.
@@ -812,7 +812,7 @@ export function apply(S, pid, type, a, ctx) {
       me.cash -= r.amt; borrower.cash += r.amt;
       S.loans ||= [];
       const ex = S.loans.find((l) => l.lender === pid && l.borrower === borrower.id);
-      if (ex) ex.owed += loanOwed(r.amt); else S.loans.push({ id: r.id, lender: pid, borrower: borrower.id, owed: loanOwed(r.amt) });
+      if (ex) { ex.total = (ex.total ?? ex.owed) + loanOwed(r.amt); ex.owed += loanOwed(r.amt); } else S.loans.push({ id: r.id, lender: pid, borrower: borrower.id, owed: loanOwed(r.amt), total: loanOwed(r.amt) });
       log(S, `${me.name} lent $${r.amt} to ${borrower.name}, who now owes them $${(ex || S.loans.at(-1)).owed}`, pid);
       return;
     }

@@ -294,6 +294,8 @@ svg .bubl{animation:bubl 2.6s ease-in-out infinite}@keyframes bubl{0%,100%{trans
 @keyframes kotxt{0%,48%{transform:translate(-50%,-50%) scale(0) rotate(-10deg)}58%{transform:translate(-50%,-50%) scale(1.15) rotate(-6deg)}66%,100%{transform:translate(-50%,-50%) scale(1) rotate(-6deg)}}
 .ko-cap{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:var(--acc);color:#fff;font:700 max(16px,2.6cqi) Fredoka,Nunito,system-ui,sans-serif;padding:1cqi 2.4cqi;border-radius:99px;white-space:nowrap;opacity:0;animation:kocap 3.8s ease-out forwards}
 @keyframes kocap{0%,55%{opacity:0;transform:translate(-50%,40%)}65%,100%{opacity:1;transform:translate(-50%,0)}}
+.lnbar{height:8px;border-radius:99px;background:#0006;overflow:hidden}.lnbar i{display:block;height:100%;background:linear-gradient(90deg,#5df29a,#ffd166);border-radius:99px;transition:width .5s}
+.lnown input{flex:1;min-width:0;min-height:36px}.lnpay button{flex:1 1 auto}
 .loan{background:var(--panel2);border-radius:12px;padding:10px;display:grid;gap:8px;font-size:14px}.loan.owe{border-left:5px solid var(--acc)}.loan.lent{border-left:5px solid #5df29a}
 button.kill{background:#c81e3a;color:#fff}
 .pausebox{position:absolute;inset:0;z-index:8;border-radius:2.4cqi;background:#0d0820cc;backdrop-filter:blur(3px);display:grid;place-content:center;justify-items:center;gap:1.6cqi;text-align:center;animation:evIn .3s ease-out}
@@ -934,6 +936,10 @@ function logFx(list, wait) {
       const owner = byName(r[1]);
       at(d, () => banner(`No rent! ${owner ? avBadge(owner) : ''}${esc(r[1])} is in prison`, 'rent alt'));
       d += 600;
+    } else if ((r = m.match(/^(.+) (?:repaid \$(\d+) to|paid off their loan to) (.+?)(?: \(|$)/))) {
+      const b = byName(r[1]), l = byName(r[3]);
+      at(d, () => { if (b && l) coinFlow(tokXY(b.id), tokXY(l.id), 5); if (l?.id === YOU) { banner(`${b ? avBadge(b) : ''}${esc(r[1])} ${r[2] ? `paid you back <b>$${r[2]}</b>` : 'paid off their whole loan!'}`, 'rent good'); snd('coin'); } else if (b?.id === YOU && !r[2]) banner('Loan paid off! You are safe', 'rent good'); });
+      d += 400;
     } else if (/ threw \$\d+ on the board!/.test(m)) {
       at(d, () => { stamp('MONEY!', 'good'); snd('coin'); });
     } else if ((r = m.match(/^Money fight for \$\d+: /))) {
@@ -1841,23 +1847,46 @@ $('#lnSend').onclick = async () => {
   await act('loanAsk', { to: $('#lnFrom').value, amt });
   $('#dLoan').close(); toast('Loan request sent');
 };
+function loanProgress(l) {
+  const total = Math.max(l.total || 0, l.owed), paid = total - l.owed;
+  return paid > 0 ? `<div class="lnbar" title="Repaid $${paid} of $${total}"><i style="width:${Math.round(paid / total * 100)}%"></i></div><small class="mute">$${paid} of $${total} paid back</small>` : '';
+}
+$('#loans').addEventListener('submit', (e) => {
+  const f = e.target.closest('.lnown'); if (!f) return;
+  e.preventDefault();
+  const amt = Math.round(+f.querySelector('input').value || 0);
+  if (amt <= 0) return toast('Type how much to pay back');
+  if (amt > (me()?.cash || 0)) return toast(`You only have $${Math.max(0, me()?.cash || 0)}`);
+  f.querySelector('input').value = '';
+  act('loanRepay', { id: f.dataset.loanid, amt });
+});
 function renderLoans() {
   const L = S.phase === 'playing' ? (S.loans || []).filter((l) => l.lender === YOU || l.borrower === YOU) : [];
   const R = S.phase === 'playing' ? (S.loanReqs || []).filter((r) => r.by === YOU || r.to === YOU) : [];
   $('#lnCard').hidden = !L.length && !R.length;
   const m = me();
+  const typed = {}, focused = document.activeElement?.closest?.('.lnown')?.dataset.loanid;
+  for (const f of $('#loans').querySelectorAll('.lnown')) typed[f.dataset.loanid] = f.querySelector('input').value;
   setHTML($('#loans'), [
     ...L.map((l) => l.borrower === YOU
-      ? `<div class="loan owe"><b>You owe ${esc(pname(l.lender))} $${l.owed}</b><small class="mute">Until it's repaid they can eliminate you.</small><div class="row"><button class="sm gold" data-repay="${esc(l.id)}" ${!m || m.cash <= 0 || busy ? 'disabled' : ''}>Repay ${m && m.cash < l.owed ? '$' + Math.max(0, m.cash) : 'all'}</button>${m && m.cash > 100 && m.cash < l.owed ? '' : ''}</div></div>`
-      : `<div class="loan lent"><b>${esc(pname(l.borrower))} owes you $${l.owed}</b><div class="row"><button class="sm kill" data-kill="${esc(l.id)}">Eliminate ${esc(pname(l.borrower))}</button></div></div>`),
+      ? `<div class="loan owe"><b>You owe ${esc(pname(l.lender))} $${l.owed}</b>${loanProgress(l)}<small class="mute">Pay it back bit by bit, any time (it doesn't have to be your turn). Until it's all repaid they can eliminate you.</small>
+        <div class="row lnpay">${[50, 100, 200].filter((v) => v < l.owed).map((v) => `<button class="sm alt" data-repay="${esc(l.id)}" data-amt="${v}" ${!m || m.cash < v || busy ? 'disabled' : ''}>Pay $${v}</button>`).join('')}
+        <button class="sm gold" data-repay="${esc(l.id)}" ${!m || m.cash <= 0 || busy ? 'disabled' : ''}>${m && m.cash < l.owed ? 'Pay $' + Math.max(0, m.cash) + ' (all my cash)' : 'Pay it all $' + l.owed}</button></div>
+        <form novalidate class="row lnown" data-loanid="${esc(l.id)}"><input type="number" min="1" max="${l.owed}" step="1" placeholder="Other amount" aria-label="Amount to repay"><button class="sm alt" ${!m || m.cash <= 0 || busy ? 'disabled' : ''}>Pay</button></form></div>`
+      : `<div class="loan lent"><b>${esc(pname(l.borrower))} owes you $${l.owed}</b>${loanProgress(l)}<div class="row"><button class="sm kill" data-kill="${esc(l.id)}">Eliminate ${esc(pname(l.borrower))}</button></div></div>`),
     ...R.map((r) => r.by === YOU
       ? `<div class="loan"><span>Asked ${esc(pname(r.to))} for $${r.amt}…</span><div class="row"><button class="sm alt" data-lndec="${esc(r.id)}">Withdraw</button></div></div>`
       : `<div class="loan"><b>${esc(pname(r.by))} asks to borrow $${r.amt}</b><small class="mute">They'd owe you $${loanOwed(r.amt)}.</small><div class="row"><button class="sm gold" data-lnacc="${esc(r.id)}">Lend</button><button class="sm alt" data-lndec="${esc(r.id)}">Decline</button></div></div>`),
   ].join(''));
+  for (const f of $('#loans').querySelectorAll('.lnown')) {
+    const inp = f.querySelector('input'), v = typed[f.dataset.loanid];
+    if (v && !inp.value) inp.value = v;
+    if (focused === f.dataset.loanid && document.activeElement !== inp) inp.focus();
+  }
 }
 $('#loans').onclick = (e) => {
   const g = (k) => e.target.closest(`[data-${k}]`)?.dataset[k];
-  if (g('repay')) return act('loanRepay', { id: g('repay') });
+  if (g('repay')) { const b = e.target.closest('[data-repay]'); return act('loanRepay', b.dataset.amt ? { id: g('repay'), amt: +b.dataset.amt } : { id: g('repay') }); }
   if (g('lnacc')) return act('loanAccept', { id: g('lnacc') });
   if (g('lndec')) return act('loanDecline', { id: g('lndec') });
   const k = g('kill');
