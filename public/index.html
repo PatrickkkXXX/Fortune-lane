@@ -164,6 +164,9 @@ input:focus{border-color:var(--sup);outline:none}
 .fight .smash{margin-top:10px;width:100%;min-height:64px;font:800 22px Fredoka,Nunito,system-ui,sans-serif;background:linear-gradient(135deg,#ff5a5f,#ff8a5c);color:#fff;border-radius:16px;touch-action:manipulation;user-select:none}
 .fight .smash.hit{animation:smash .12s ease-out}@keyframes smash{50%{transform:scale(.94)}}
 .fight .tleft{font:700 15px Fredoka,Nunito,system-ui,sans-serif;color:#ffd166}
+.fight .cd{margin:6px auto 2px;width:70%}.fight .num{display:block;font:900 max(44px,7cqi)/1 Fredoka,Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 0 1.5cqi #ff5a5f,0 .4cqi 0 #8a1f2a}
+.fight .num.tick{animation:cdpop .9s cubic-bezier(.2,1.6,.4,1)}@keyframes cdpop{0%{transform:scale(2.2);opacity:0}25%{transform:scale(.9);opacity:1}45%{transform:scale(1.05)}100%{transform:scale(1)}}
+.fight .cdbar{height:8px;border-radius:99px;background:#ffffff1c;overflow:hidden;margin-top:6px}.fight .cdbar i{display:block;height:100%;background:linear-gradient(90deg,#ff5a5f,#ffd166);transition:width .1s linear}
 .board.fighting{animation:shake .3s ease-in-out}
 .banner .av{width:max(34px,6cqi);height:max(34px,6cqi)}
 @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(1deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.9)}}
@@ -430,7 +433,7 @@ dialog::backdrop{background:#0009}
 
 <dialog id="dTile"><div class="dh"><h2 id="dtName" style="font-size:24px"></h2><button class="alt sm" data-close>Close</button></div><div class="db" id="dtBody"></div></dialog>
 <dialog id="dDrop"><div class="dh"><h2 style="font-size:24px">Throw money</h2><button class="alt sm" data-close>Close</button></div><div class="db">
-  <p class="mute" style="margin:0;font-size:14px">The cash rolls around the board. Everyone else can click it to grab it. If several players catch it within 3 seconds, they fight for it by spamming the space bar.</p>
+  <p class="mute" style="margin:0;font-size:14px">The cash rolls around the board. Everyone else can click it to grab it. If several players catch it within 3 seconds, a 5-second countdown starts and they fight for it by spamming the space bar. Most taps wins.</p>
   <label class="mute" for="ddAmt">How much?</label>
   <input id="ddAmt" type="number" inputmode="numeric" min="10" step="10" value="100">
   <div class="row" id="ddQuick"><button class="sm alt" data-v="50">$50</button><button class="sm alt" data-v="100">$100</button><button class="sm alt" data-v="200">$200</button><button class="sm alt" data-v="500">$500</button></div>
@@ -1594,7 +1597,7 @@ function renderFight() {
     el.dataset.sig = sig;
     el.innerHTML = `<h3>MONEY FIGHT! $${d.amt}</h3><div class="sub">${mine ? 'Spam the <b>space bar</b> (or tap the button) as fast as you can!' : esc(fighters.map((p) => p.name).join(' vs ')) + ' are fighting for it'}</div>
       ${fighters.map((p) => `<div class="fr ${p.id === YOU ? 'me' : ''}" data-f="${esc(p.id)}"><span class="av">${avatarSVG(p.color, p.av, undefined, 'angry')}</span><div class="bar"><i></i></div><b>0</b></div>`).join('')}
-      <div class="tleft"></div>${mine ? '<button class="smash" type="button">SMASH! (space)</button>' : ''}`;
+      <div class="cd"><b class="num"></b><div class="cdbar"><i></i></div></div><div class="tleft"></div>${mine ? '<button class="smash" type="button">SMASH! (space)</button>' : ''}`;
     el.querySelector('.smash')?.addEventListener('pointerdown', (e) => { e.preventDefault(); tapOnce(); });
   }
   for (const p of fighters) {
@@ -1603,7 +1606,14 @@ function renderFight() {
     row.querySelector('i').style.width = Math.min(100, n / top * 100) + '%';
     row.querySelector('b').textContent = n;
   }
-  el.querySelector('.tleft').textContent = left > 0 ? `${left.toFixed(1)}s left` : 'Counting…';
+  const num = el.querySelector('.num'), sec = Math.ceil(left);
+  if (num.dataset.n !== String(sec)) {
+    num.dataset.n = sec; num.textContent = sec > 0 ? sec : 'TIME!';
+    num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick');
+    if (sec > 0 && sec <= 5) snd('step');
+  }
+  el.querySelector('.cdbar i').style.width = Math.max(0, Math.min(100, left / (DROP_FIGHT_MS / 1000) * 100)) + '%';
+  el.querySelector('.tleft').textContent = left > 0 ? (mine ? 'SPAM THE SPACE BAR!' : 'Who will win?') : 'Counting taps…';
 }
 function tapOnce() {
   const d = inFight(); if (!d || Date.now() + OFF > d.end) return;
@@ -1618,9 +1628,8 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   if (!e.repeat) tapOnce(); // holding the key down does not count: you have to spam it
 });
+setInterval(() => { if (S?.drop?.st === 'fight') renderFight(); }, 100);
 setInterval(() => {
-  const d = S?.drop;
-  if (d && d.st === 'fight') renderFight();
   if (!tapPending || tapBusy || !code) return;
   const n = tapPending; tapPending = 0; tapBusy = true;
   api('g/' + code, { key: KEY, type: 'mash', a: { id: tapsFor, n } }).then((j) => { if (!j.error) accept(j); }).finally(() => { tapBusy = false; });

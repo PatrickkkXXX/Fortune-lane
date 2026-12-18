@@ -73,7 +73,7 @@ export const EXTEND_MAX = 2;
 export const extendLimit = (p) => EXTEND_MAX + (p && p.cash < 0 ? 2 : 0);
 // Money drops: thrown cash rolls around the board; click it to grab it. If several
 // players grab it in time, they fight for it by mashing a key.
-export const DROP_JOIN_MS = 3000, DROP_FIGHT_MS = 6000, DROP_IDLE_MS = 45000, MASH_RATE = 16, DROP_GRACE = 600;
+export const DROP_JOIN_MS = 3000, DROP_FIGHT_MS = 5000, DROP_IDLE_MS = 45000, MASH_RATE = 16, DROP_GRACE = 600;
 const dropDue = (S, now) => !!S.drop && now >= S.drop.end + (S.drop.st === 'fight' ? DROP_GRACE : 0);
 export const MOOD_KEYS = ['laugh', 'cry', 'angry', 'love', 'shock', 'cool', 'sleepy', 'sick'];
 export const MOOD_MS = 20000;

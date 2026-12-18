@@ -84,7 +84,7 @@ Anyone who opens the link after the game starts can watch. If someone reloads or
 
 ### Money drops and counter-offers
 
-- **Throw money:** click the cash button in the Throw row and pick an amount. The money rolls around the board and anyone else can click it. If only one player catches it within 3 seconds, they keep it. If several catch it, a 6-second **money fight** starts: spam the space bar (or tap the button) and the most taps wins. Holding the key down doesn't count. If nobody grabs it within 45 seconds, it goes back to the thrower.
+- **Throw money:** click the cash button in the Throw row and pick an amount. The money rolls around the board and anyone else can click it. If only one player catches it within 3 seconds, they keep it. If several catch it, a **money fight** starts with a 5-second countdown: spam the space bar (or tap the button) and the most taps wins. Holding the key down doesn't count. If nobody grabs it within 45 seconds, it goes back to the thrower.
 - **Counter-offers:** when you get a trade offer, press **Counter-offer** to send back your own version. It replaces their offer. You can also **Change offer** on any offer you sent.
 
 ## Rules in this version
